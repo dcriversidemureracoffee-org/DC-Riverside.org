@@ -302,6 +302,13 @@
         flex-shrink: 0;
         text-decoration: none;
       }
+      #manual-refresh.is-refreshing svg {
+        animation: spin 0.8s linear infinite;
+      }
+      #manual-refresh:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
       .ib:hover {
         color: var(--accent2);
         background: var(--lift);
@@ -1967,6 +1974,18 @@
           <path d="M8 3v4M16 3v4M3.5 10h17" /></svg
         ><span>Events</span>
       </button>
+      <button
+        class="ib"
+        id="manual-refresh"
+        type="button"
+        title="Refresh latest feed"
+        aria-label="Refresh latest feed"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 7v5h-5M4 17v-5h5" />
+          <path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2" />
+        </svg>
+      </button>
       <div id="net" title="Connection"><i></i><span id="net-t">Live</span></div>
       <a href="profile.html" class="ib av" title="Profile"
         ><img id="user-avatar" src="" alt="Profile"
@@ -3288,6 +3307,23 @@
         refreshing = false;
         if (!quiet) toast("Refreshed", "ok", 1400);
       }
+
+      /* Manual refresh: reload the latest channels and their posts on demand. */
+      $("#manual-refresh").addEventListener("click", async () => {
+        const btn = $("#manual-refresh");
+        if (refreshing) return;
+        btn.disabled = true;
+        btn.classList.add("is-refreshing");
+        btn.setAttribute("aria-busy", "true");
+        try {
+          await refreshAll(false);
+        } finally {
+          btn.disabled = false;
+          btn.classList.remove("is-refreshing");
+          btn.removeAttribute("aria-busy");
+        }
+      });
+
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden && Date.now() - lastRefresh > 60000)
           refreshAll(true);
@@ -3886,18 +3922,25 @@
         const gap = px(cardStyle.rowGap || cardStyle.gap);
         const mediaMin = media ? px(getComputedStyle(media).minHeight) : 0;
         const moreStyle = getComputedStyle(more);
-        const moreHeight = px(moreStyle.lineHeight) || px(moreStyle.fontSize) * 1.4;
-        const children = [...card.children].filter((el) =>
-          el !== card.querySelector(".fp-comments") &&
-          getComputedStyle(el).display !== "none"
+        const moreHeight =
+          px(moreStyle.lineHeight) || px(moreStyle.fontSize) * 1.4;
+        const children = [...card.children].filter(
+          (el) =>
+            el !== card.querySelector(".fp-comments") &&
+            getComputedStyle(el).display !== "none",
         );
-        const gapCount = Math.max(0, children.length - 1) +
+        const gapCount =
+          Math.max(0, children.length - 1) +
           (more.classList.contains("visible") ? 0 : 1);
         const available = Math.max(
           0,
-          card.clientHeight - paddingY - top.getBoundingClientRect().height -
-          foot.getBoundingClientRect().height - mediaMin -
-          gap * gapCount - moreHeight
+          card.clientHeight -
+            paddingY -
+            top.getBoundingClientRect().height -
+            foot.getBoundingClientRect().height -
+            mediaMin -
+            gap * gapCount -
+            moreHeight,
         );
 
         const textStyle = getComputedStyle(tx);
@@ -3910,7 +3953,9 @@
         const probe = tx.cloneNode(true);
         probe.style.cssText +=
           ";position:fixed!important;left:-100000px!important;top:0!important;" +
-          "width:" + Math.max(1, tx.clientWidth) + "px!important;" +
+          "width:" +
+          Math.max(1, tx.clientWidth) +
+          "px!important;" +
           "height:auto!important;max-height:none!important;min-height:0!important;" +
           "overflow:visible!important;display:block!important;flex:none!important;" +
           "visibility:hidden!important;transition:none!important;";
@@ -3938,12 +3983,16 @@
         addCards(FEEDRAW.filter((f) => !RENDERED.has(f.pid)).slice(0, PAGE));
       }
       let feedMoreResizeFrame = 0;
-      window.addEventListener("resize", () => {
-        cancelAnimationFrame(feedMoreResizeFrame);
-        feedMoreResizeFrame = requestAnimationFrame(() => {
-          TR.querySelectorAll(".fp").forEach(updateFeedMore);
-        });
-      }, { passive: true });
+      window.addEventListener(
+        "resize",
+        () => {
+          cancelAnimationFrame(feedMoreResizeFrame);
+          feedMoreResizeFrame = requestAnimationFrame(() => {
+            TR.querySelectorAll(".fp").forEach(updateFeedMore);
+          });
+        },
+        { passive: true },
+      );
       function paintFeed(force) {
         const L = FEEDRAW,
           sig = L.map((f) => f.pid + f.lk + f.tx.length).join();
