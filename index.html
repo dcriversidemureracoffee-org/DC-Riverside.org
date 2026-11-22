@@ -3146,8 +3146,9 @@
         if (!r) return;
         r.querySelector(".row-subtitle").textContent = previewText(p);
         if (p) {
-          r.querySelector(".row-time").textContent = fmtTime(p.created);
-          r.dataset.ts = new Date(p.created).getTime() || 0;
+          const modifiedAt = p.modified || p.updated || p.edited || p.created;
+          r.querySelector(".row-time").textContent = fmtTime(modifiedAt);
+          r.dataset.ts = new Date(modifiedAt).getTime() || 0;
         }
       }
 
@@ -3666,9 +3667,8 @@
          Event-only posts (no text, no media) are skipped — they live in the countdown card (Events button).
          Swipe vertically through posts; media and channel names have their own controls. */
       const FKEY = "rc_feed2",
-        FMAX = 30,
-        PER = 6,
-        PAGE = 4;
+        PAGE = 4,
+        FEED_DB = "rc_feed_posts_v1";
       let FEEDRAW = LS.get(FKEY, []),
         VC = LS.get("rc_views", {}),
         fSig = "",
@@ -3676,6 +3676,53 @@
       if (!Array.isArray(FEEDRAW)) FEEDRAW = [];
       const RENDERED = new Set(),
         VFETCHED = new Set();
+
+      /* Keep the full post history in IndexedDB, not localStorage. This avoids
+         the small localStorage quota and lets older posts survive refreshes. */
+      function openFeedDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error("IndexedDB unavailable"));
+          const request = indexedDB.open(FEED_DB, 1);
+          request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains("posts"))
+              db.createObjectStore("posts", { keyPath: "pid" });
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+      async function readAllFeedPosts() {
+        const db = await openFeedDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction("posts", "readonly");
+          const req = tx.objectStore("posts").getAll();
+          req.onsuccess = () => { db.close(); resolve(req.result || []); };
+          req.onerror = () => { db.close(); reject(req.error); };
+        });
+      }
+      async function saveFeedPosts(posts) {
+        if (!posts.length) return;
+        const db = await openFeedDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction("posts", "readwrite");
+          const store = tx.objectStore("posts");
+          posts.forEach(post => { if (post && post.pid) store.put(post); });
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { db.close(); reject(tx.error); };
+          tx.onabort = () => { db.close(); reject(tx.error || new Error("Feed cache aborted")); };
+        });
+      }
+      function mergeFeedPosts(...groups) {
+        const byId = new Map();
+        groups.flat().forEach(post => {
+          if (!post || !post.pid) return;
+          const old = byId.get(String(post.pid));
+          if (!old || (Number(post.t) || 0) >= (Number(old.t) || 0))
+            byId.set(String(post.pid), post);
+        });
+        return [...byId.values()].sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0));
+      }
       const fileId = (u) =>
         (String(u || "").match(/[-\w]{25,}/) || [])[0] || "";
       function cleanTxt(t) {
@@ -3760,7 +3807,7 @@
           m,
           t:
             new Date(
-              p.modified || p.updated || p.edited || p.created,
+              p.modified || p.updated || p.edited || p.dateModified || p.lastModified || p.created,
             ).getTime() || 0,
           lk: p.likes || 0,
           liked: !!p.likedByCurrentUser,
@@ -4388,22 +4435,22 @@
 
       /* fetch channels a few at a time; feed + events + previews fill in as each one returns */
       async function loadPosts(channels) {
-        const base = FEEDRAW,
-          evs = [],
+        const evs = [],
           failed = new Set(),
-          done = new Set(),
+          succeeded = new Set(),
           fresh = [];
-        let timer = 0;
-        const compose = () =>
-          fresh
-            .concat(base.filter((p) => !done.has(p.cid)))
-            .sort((a, b) => b.t - a.t)
-            .slice(0, FMAX);
-        const flush = () => {
-          timer = 0;
-          FEEDRAW = compose();
+
+        // Restore the complete IndexedDB history before waiting for the network.
+        try {
+          const cached = await readAllFeedPosts();
+          FEEDRAW = mergeFeedPosts(FEEDRAW, cached);
           paintFeed();
-        };
+        } catch (cacheError) {
+          console.warn("Could not read offline feed cache:", cacheError);
+        }
+
+        // Fetch every post from every channel. Do not slice to a per-channel
+        // limit or cap the combined feed; PAGE only controls DOM rendering.
         await pool(channels, 4, async (c) => {
           try {
             const d = await api({
@@ -4411,9 +4458,12 @@
               channelId: c.id,
               username: userName,
             });
-            const posts = (d.posts || [])
-              .slice()
-              .sort((a, b) => new Date(b.created) - new Date(a.created));
+            const posts = (d.posts || []).slice().sort((a, b) => {
+              const at = new Date(a.modified || a.updated || a.edited || a.created || 0).getTime() || 0;
+              const bt = new Date(b.modified || b.updated || b.edited || b.created || 0).getTime() || 0;
+              return bt - at;
+            });
+
             posts.forEach((p) =>
               (p.events || []).forEach((ev) =>
                 evs.push({
@@ -4426,25 +4476,38 @@
                 }),
               ),
             );
-            posts.slice(0, PER).forEach((p) => {
+
+            posts.forEach((p) => {
               const f = feedItem(p, c);
               if (f) fresh.push(f);
             });
             setPreview(c.id, posts[0] || null);
-            done.add(c.id);
-            if (!timer) timer = setTimeout(flush, 350);
-          } catch {
-            failed.add(c.id);
+            succeeded.add(String(c.id));
+          } catch (err) {
+            console.warn("Could not load channel posts:", c.id, err);
+            failed.add(String(c.id));
             setPreview(c.id, null);
           }
         });
-        clearTimeout(timer);
-        FEEDRAW = compose();
-        LS.set(FKEY, FEEDRAW);
+
+        // Keep cached posts for channels that failed; replace refreshed channel
+        // histories with the complete server response, then persist all posts.
+        let cachedPosts = [];
+        try { cachedPosts = await readAllFeedPosts(); } catch {}
+        const retained = cachedPosts.filter(p => failed.has(String(p.cid)));
+        FEEDRAW = mergeFeedPosts(retained, fresh);
+        try {
+          await saveFeedPosts(FEEDRAW);
+        } catch (cacheError) {
+          console.warn("Could not save feed history:", cacheError);
+        }
+
+        // Keep only a small quick-start snapshot in localStorage; IndexedDB
+        // remains the complete source of cached post history.
+        LS.set(FKEY, FEEDRAW.slice(0, 12));
         FLOADED = true;
-        paintFeed(!FEEDRAW.length);
-        /* a channel that failed keeps its last known events */
-        setEvents(evs.concat(EVRAW.filter((r) => failed.has(r.cid))));
+        paintFeed(true);
+        setEvents(evs.concat(EVRAW.filter((r) => failed.has(String(r.cid)))));
       }
       paintFeed(); /* instant paint from cache */
 
