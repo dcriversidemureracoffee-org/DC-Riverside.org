@@ -1076,7 +1076,10 @@
         overflow-y: auto;
         overflow-x: hidden;
         scroll-snap-type: y mandatory;
-        overscroll-behavior-y: contain;
+        /* Let vertical swipes chain to the page at the feed boundary,
+           so users can move between Older posts and Latest without
+           having to start the gesture outside the feed. */
+        overscroll-behavior-y: auto;
         touch-action: pan-y;
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
