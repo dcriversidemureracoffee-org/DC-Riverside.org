@@ -2116,7 +2116,7 @@
             <input
               id="msg"
               type="search"
-              placeholder="Search…"
+              placeholder="Search channels, posts, topics…"
               autocomplete="off"
               autocapitalize="off"
               spellcheck="false"
@@ -2873,6 +2873,44 @@
             },
           });
         });
+        /* Add searchable channel descriptions/titles even when the visible row
+           is showing a recent-post preview instead of the channel description. */
+        CHANNEL_SEARCH.forEach((c) => {
+          const href = `channel.html?channelId=${encodeURIComponent(c.id)}`;
+          const existing = out.find((x) => x.href === href);
+          const extra = `${c.name || ""} ${c.title || ""} ${c.description || ""} ${c.about || ""} ${c.details || ""}`;
+          if (existing) {
+            existing.kw = `${existing.kw || ""} ${extra}`;
+            existing.sub = `${existing.sub || ""} ${c.description || c.about || c.details || ""}`.trim();
+          } else {
+            out.push({
+              title: c.title || c.name || "Channel",
+              href,
+              key: href,
+              sub: c.description || c.about || c.details || "",
+              img: c.picLink || "",
+              tag: "Channel",
+              kw: extra,
+              go: () => { location.href = href; },
+            });
+          }
+        });
+        /* Search the full locally cached post history, not only visible cards. */
+        FEEDRAW.forEach((post) => {
+          if (!post || !post.cid || !post.pid) return;
+          const href = `channel.html?channelId=${encodeURIComponent(post.cid)}&postId=${encodeURIComponent(post.pid)}`;
+          const title = post.title || post.ch || "Channel post";
+          out.push({
+            title,
+            href,
+            key: `post:${post.pid}`,
+            sub: (post.tx || "").replace(/\s+/g, " ").slice(0, 150),
+            img: post.pic || "",
+            tag: `Post · ${post.ch || "Channel"}`,
+            kw: `${post.ch || ""} ${post.tx || ""} ${post.au || ""}`,
+            go: () => { location.href = href; },
+          });
+        });
         return out;
       }
       function tokScore(t, tw, kw, sw, title) {
@@ -3317,6 +3355,18 @@
         }
         try {
           const { channels = [] } = await api({ operation: op });
+          if (op === "getAllChannels") {
+            CHANNEL_SEARCH = channels.map((c) => ({
+              id: c.id,
+              name: c.name || "",
+              title: c.title || c.channelTitle || c.channelName || "",
+              description: c.description || c.channelDescription || c.desc || "",
+              about: c.about || "",
+              details: c.details || "",
+              picLink: c.picLink || "",
+            }));
+            LS.set(CSEARCHKEY, CHANNEL_SEARCH);
+          }
           if (!channels.length) {
             el.innerHTML = `<div class="list-empty">${emptyMsg}</div>`;
             if (withPreview) {
@@ -3796,11 +3846,14 @@
          Swipe vertically through posts; media and channel names have their own controls. */
       const FKEY = "rc_feed2",
         PAGE = 4,
-        FEED_DB = "rc_feed_posts_v1";
+        FEED_DB = "rc_feed_posts_v1",
+        CSEARCHKEY = "rc_search_channels";
       let FEEDRAW = LS.get(FKEY, []),
+        CHANNEL_SEARCH = LS.get(CSEARCHKEY, []),
         VC = LS.get("rc_views", {}),
         fSig = "",
         FLOADED = false;
+      if (!Array.isArray(CHANNEL_SEARCH)) CHANNEL_SEARCH = [];
       if (!Array.isArray(FEEDRAW)) FEEDRAW = [];
       const RENDERED = new Set(),
         VFETCHED = new Set();
@@ -3929,6 +3982,7 @@
           pid: p.postId,
           cid: c.id,
           ch: c.name,
+          title: cleanTxt(p.title || p.postTitle || p.subject || ""),
           au: p.author || "",
           pic: p.picLink || "",
           tx,
