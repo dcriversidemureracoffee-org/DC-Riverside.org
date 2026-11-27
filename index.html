@@ -956,20 +956,121 @@
         margin-top: 2px;
       }
 
+      /* Latest strip: same post cards, horizontal channel-to-channel swipe. */
+      #latest-feed {
+        margin: 6px 0 10px;
+        min-width: 0;
+      }
+      .latest-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-width: 0;
+        margin: 6px 4px;
+      }
+      .latest-heading .lbl {
+        flex: none;
+        margin: 0;
+        color: var(--accent2);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .latest-guide {
+        min-width: 0;
+        color: var(--steel);
+        font-size: 0.64rem;
+        text-align: right;
+      }
+
+      .latest-guide.swipe-cue {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 5px;
+        color: var(--accent2);
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .swipe-hand {
+        display: inline-block;
+        font-size: 1rem;
+        transform: rotate(90deg);
+        animation: swipeHand 1.5s ease-in-out infinite;
+      }
+      .swipe-arrows {
+        display: inline-block;
+        font-size: 1.15rem;
+        line-height: 1;
+        animation: swipeArrows 1.5s ease-in-out infinite;
+      }
+      @keyframes swipeHand {
+        0%, 100% { transform: translateX(-3px) rotate(90deg); opacity: .65; }
+        50% { transform: translateX(5px) rotate(90deg); opacity: 1; }
+      }
+      @keyframes swipeArrows {
+        0%, 100% { transform: translateX(-2px); opacity: .65; }
+        50% { transform: translateX(3px); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .swipe-hand, .swipe-arrows { animation: none; }
+      }
+      #latest-track {
+        /* Latest uses the same single-post viewport as All posts. */
+        height: min(72dvh, 620px);
+        min-height: min(420px, calc(100dvh - var(--nav) - var(--top) - var(--bot) - 180px));
+        display: flex;
+        flex-direction: row;
+        gap: 9px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        overscroll-behavior-x: contain;
+        /* Keep horizontal swipes here, while allowing an upward page swipe
+           to leave Latest and continue into the All posts feed below. */
+        touch-action: pan-x pan-y;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        border-top: 1px solid var(--wire);
+        border-bottom: 1px solid var(--wire);
+        border-radius: 14px;
+        background: #05070d;
+      }
+      #latest-track::-webkit-scrollbar { display: none; }
+      #latest-track.empty {
+        height: auto;
+        min-height: 0;
+        border: 0;
+        background: none;
+      }
+      #latest-track .fp.latest-card {
+        /* Show one complete latest post at a time, not a preview of the next. */
+        flex: 0 0 100%;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+      }
+      #latest-track .fp.latest-card .fp-media {
+        flex: 1 1 38%;
+      }
+      #latest-track .fp.latest-card.comments-open .fp-media {
+        flex: 0 0 24%;
+      }
+      .all-posts-heading { margin-top: 12px; }
+
       /* ═════ CHANNEL POST FEED — padded, own fixed-height viewport, vertical swipe, lazy ═════ */
       #feed {
         margin: 6px 0 4px;
         min-width: 0;
       }
       #fd-track {
-        height: max(
-          0px,
-          min(
-            620px,
-            calc(100dvh - var(--nav) - var(--top) - var(--bot) - 160px)
-          )
-        );
-        min-height: 0;
+        /* One complete post per viewport; the next post is reached by vertical swiping. */
+        height: min(72dvh, 620px);
+        min-height: min(420px, calc(100dvh - var(--nav) - var(--top) - var(--bot) - 180px));
         display: flex;
         flex-direction: column;
         overflow-y: auto;
@@ -994,6 +1095,13 @@
       }
       #fd-track .list-empty {
         padding: 8px 14px 14px;
+      }
+      /* Each article fills the feed viewport, so view tracking sees one post at a time. */
+      #fd-track > .fp {
+        flex: 0 0 100%;
+        width: 100%;
+        height: 100%;
+        min-height: 100%;
       }
       .fp {
         flex: 0 0 100%;
@@ -1478,11 +1586,13 @@
       }
 
       @media (max-height: 520px) {
-        #fd-track {
+        #fd-track,
+        #latest-track {
           height: max(
             0px,
             calc(100dvh - var(--nav) - var(--top) - var(--bot) - 160px)
           );
+          min-height: 0;
         }
         .fp {
           gap: 5px;
@@ -2034,8 +2144,23 @@
           <span class="evc-title">Loading events…</span>
         </button>
 
-        <!-- Channel posts: edge-to-edge, own viewport, vertical swipe, lazy -->
-        <section id="feed" aria-label="Channel posts">
+        <!-- Latest: one newest post per channel; swipe horizontally -->
+        <section id="latest-feed" aria-label="Latest channel posts">
+          <div class="latest-heading">
+            <span class="lbl">Latest</span>
+            <span class="latest-guide swipe-cue" aria-label="Swipe left or right to see the latest post from each channel">
+              <span class="swipe-hand" aria-hidden="true">☝</span>
+              <span class="swipe-arrows" aria-hidden="true">↔</span>
+              <span>Swipe to explore channels</span>
+            </span>
+          </div>
+          <div id="latest-track" class="empty">
+            <div class="list-empty">Loading latest posts…</div>
+          </div>
+        </section>
+
+        <!-- Older posts: vertical swipe feed; current Latest posts are excluded -->
+        <section id="feed" aria-label="Older channel posts">
           <div id="fd-track" class="empty">
             <div class="list-empty">Loading posts…</div>
           </div>
@@ -3872,7 +3997,67 @@
       }
 
       const TR = $("#fd-track");
+      const LATEST = $("#latest-track");
+      let latestSig = "";
       let feedOn = false; /* is the feed actually on screen inside the page scroller? */
+
+      /* Latest is derived from the same full, date-sorted offline/online feed.
+         Keep exactly one newest post for each channel. */
+      const latestImageObserver = new IntersectionObserver(
+        (entries) => entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          latestImageObserver.unobserve(entry.target);
+          const img = entry.target.querySelector("img[data-src]");
+          if (img) loadImg(img);
+        }),
+        { root: LATEST, rootMargin: "100% 100%" },
+      );
+
+      /* Return the newest post from each channel. These posts belong only
+         in Latest until a newer post replaces them in that channel. */
+      function getLatestPosts() {
+        const newestByChannel = new Map();
+        FEEDRAW.forEach((post) => {
+          const key = String(post.cid || "");
+          if (!key) return;
+          const previous = newestByChannel.get(key);
+          if (!previous || (Number(post.t) || 0) > (Number(previous.t) || 0))
+            newestByChannel.set(key, post);
+        });
+        return [...newestByChannel.values()].sort(
+          (a, b) => (Number(b.t) || 0) - (Number(a.t) || 0),
+        );
+      }
+
+      function paintLatestFeed(force = false) {
+        if (!LATEST) return;
+        const latestPosts = getLatestPosts();
+        const sig = latestPosts.map((post) =>
+          `${post.pid}:${post.lk}:${post.tx.length}:${post.m.length}`
+        ).join("|");
+        if (sig === latestSig && !force) return;
+        latestSig = sig;
+
+        if (!latestPosts.length) {
+          latestImageObserver.disconnect();
+          LATEST.classList.add("empty");
+          LATEST.innerHTML = `<div class="list-empty">${FLOADED ? "No latest posts yet" : "Loading latest posts…"}</div>`;
+          return;
+        }
+
+        latestImageObserver.disconnect();
+        LATEST.classList.remove("empty");
+        LATEST.innerHTML = latestPosts
+          .map((post) => fpHtml(post).replace('class="fp', 'class="fp latest-card'))
+          .join("");
+
+        LATEST.querySelectorAll(".th").forEach((thumb) =>
+          latestImageObserver.observe(thumb),
+        );
+        requestAnimationFrame(() =>
+          LATEST.querySelectorAll(".fp").forEach(updateFeedMore),
+        );
+      }
 
       function loadImg(img) {
         img.onload = () => img.classList.add("ld");
@@ -3905,7 +4090,8 @@
           }),
         { root: TR, rootMargin: "100% 0px" },
       );
-      /* views: one per post per session when a card is ≥60% visible AND the feed is on screen */
+      /* Record a post view only when its own full-height viewport card is at least 60% visible.
+         The existing SEEN guard keeps each post to one recorded view per user session. */
       const FOB = new IntersectionObserver(
         (es) =>
           es.forEach((en) => {
@@ -4027,7 +4213,12 @@
         list.forEach((f) => RENDERED.add(f.pid));
       }
       function moreCards() {
-        addCards(FEEDRAW.filter((f) => !RENDERED.has(f.pid)).slice(0, PAGE));
+        const latestIds = new Set(getLatestPosts().map((post) => post.pid));
+        addCards(
+          FEEDRAW
+            .filter((f) => !latestIds.has(f.pid) && !RENDERED.has(f.pid))
+            .slice(0, PAGE),
+        );
       }
       let feedMoreResizeFrame = 0;
       window.addEventListener(
@@ -4036,12 +4227,17 @@
           cancelAnimationFrame(feedMoreResizeFrame);
           feedMoreResizeFrame = requestAnimationFrame(() => {
             TR.querySelectorAll(".fp").forEach(updateFeedMore);
+            LATEST.querySelectorAll(".fp").forEach(updateFeedMore);
           });
         },
         { passive: true },
       );
       function paintFeed(force) {
-        const L = FEEDRAW,
+        paintLatestFeed(!!force);
+        /* Exclude each channel's current Latest post from the vertical feed.
+           When a newer post arrives, the previous latest automatically joins here. */
+        const latestIds = new Set(getLatestPosts().map((post) => post.pid));
+        const L = FEEDRAW.filter((post) => !latestIds.has(post.pid)),
           sig = L.map((f) => f.pid + f.lk + f.tx.length).join();
         if (sig === fSig && !force) return;
         if (!L.length) {
@@ -4050,7 +4246,7 @@
           FOB.disconnect();
           RENDERED.clear();
           TR.classList.add("empty");
-          TR.innerHTML = `<div class="list-empty">${FLOADED ? "No posts yet" : "Loading posts…"}</div>`;
+          TR.innerHTML = `<div class="list-empty">${FLOADED ? "No older posts yet" : "Loading posts…"}</div>`;
           return;
         }
         /* user is reading further down: don't yank the view; new posts join as they swipe on */
@@ -4101,7 +4297,7 @@
             return `<div class="feed-media-slide">${
               m.t === "i"
                 ? `<img src="${esc(url)}" alt="Post media ${i + 1}">`
-                : `<video src="${esc(url)}" controls playsinline preload="metadata"></video>`
+                : `<video src="${esc(url)}" controls playsinline preload="auto"></video>`
             }</div>`;
           })
           .join("");
@@ -4109,6 +4305,16 @@
         document.body.style.overflow = "hidden";
         mediaTrack.scrollLeft = startIndex * mediaTrack.clientWidth;
         updateMediaCount();
+
+        /* A video thumbnail tap opens the player and attempts playback immediately.
+           If the browser blocks autoplay, the visible native controls remain ready. */
+        const activeSlide = mediaTrack.children[startIndex];
+        const activeVideo = activeSlide && activeSlide.querySelector("video");
+        if (activeVideo) {
+          const playback = activeVideo.play();
+          if (playback && typeof playback.catch === "function")
+            playback.catch(() => {});
+        }
       }
       function closeMedia() {
         mediaViewer.classList.remove("open");
@@ -4337,7 +4543,9 @@
         }
       }
 
-      TR.addEventListener("click", (e) => {
+      document.addEventListener("click", (e) => {
+        const feedArea = e.target.closest("#fd-track, #latest-track");
+        if (!feedArea) return;
         const card = e.target.closest(".fp");
         if (!card) return;
         if (e.target.closest("[data-open-channel]")) {
@@ -4366,19 +4574,22 @@
           return;
         }
       });
-      TR.addEventListener("keydown", (e) => {
+      document.addEventListener("keydown", (e) => {
+        if (!e.target.closest("#fd-track, #latest-track")) return;
         const more = e.target.closest("[data-fp-more]");
         if (!more || (e.key !== "Enter" && e.key !== " ")) return;
         e.preventDefault();
         more.click();
       });
-      TR.addEventListener("submit", (e) => {
+      document.addEventListener("submit", (e) => {
+        if (!e.target.closest("#fd-track, #latest-track")) return;
         const form = e.target.closest(".fp-c-sendbar");
         if (!form) return;
         e.preventDefault();
         sendFeedComment(form.closest(".fp"), form);
       });
-      TR.addEventListener("click", (e) => {
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("#fd-track, #latest-track")) return;
         const more = e.target.closest("[data-fp-more]");
         if (more) {
           const card = more.closest(".fp");
