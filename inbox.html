@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Inbox · Riverside Connect</title>
+<link rel="manifest" href="./manifest.json" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Riverside Connect" />
+<link rel="apple-touch-icon" href="maskable_icon_x192.png" />
+<style>
+:root{--bg:#07090f;--sf:#0d1117;--cd:#111827;--bd:rgba(255,255,255,.08);--ba:rgba(212,175,55,.35);--gold:#d4af37;--gl:#f0d060;--gd:rgba(212,175,55,.16);--tx:#f0ece4;--t2:#94a3b8;--tm:#5b6678;--red:#ef4444;--blue:#6babf5;--own:#1c3a6e;--h:56px}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:"DM Sans",system-ui,sans-serif;overflow:hidden}
+body{height:100dvh;display:flex;flex-direction:column}
+button{font-family:inherit;cursor:pointer}
+header{flex-shrink:0;padding:env(safe-area-inset-top,0) 14px 0;background:rgba(7,9,15,.92);border-bottom:1px solid var(--bd)}
+.hin{height:var(--h);max-width:760px;margin:auto;display:flex;align-items:center;gap:10px}
+.hin a{color:var(--t2);text-decoration:none;font-size:.85rem}
+.hin h1{font:700 1.15rem "Playfair Display",Georgia,serif;flex:1}
+.hin h1 small{display:block;font:400 .58rem system-ui;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.post{display:none;padding:8px 16px;border-radius:999px;border:0;background:var(--gold);color:#07090f;font-weight:700;font-size:.76rem;text-transform:uppercase}
+.tabs{max-width:760px;margin:auto;display:flex}
+.tab{flex:1;position:relative;padding:11px 0;background:none;border:0;border-bottom:2px solid transparent;color:var(--tm);font-weight:700;font-size:.85rem}
+.tab.on{color:var(--gold);border-color:var(--gold)}
+.badge{display:none;margin-left:6px;background:var(--red);color:#fff;font-size:.62rem;min-width:17px;height:17px;border-radius:9px;padding:0 5px;align-items:center;justify-content:center;vertical-align:middle}
+.panel{flex:1;min-height:0;display:none;flex-direction:column}
+.panel.on{display:flex}
+/* announcements */
+#annFeed{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.s{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;padding:16px 22px 12px}
+.sh{display:flex;align-items:center;gap:12px;max-width:720px;width:100%;margin:0 auto}
+.av{position:relative;width:40px;height:40px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;background:hsl(var(--hu) 40% 30%);border:2px solid var(--ba);overflow:hidden}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sa{flex:1;min-width:0}.sa b{display:block;color:var(--gold);font-size:.92rem}.sa small{font-size:.72rem;color:var(--tm)}
+.bd{font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--gd);color:var(--gold);border:1px solid var(--ba)}
+.no{font:700 .95rem Georgia,serif}.no em{font:400 .72rem system-ui;color:var(--tm);font-style:normal}
+.sb{flex:1;overflow-y:auto;display:flex;flex-direction:column;margin:10px 0;scrollbar-width:none}
+.in{max-width:720px;width:100%;margin:auto}
+.m{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:14px;scrollbar-width:none}
+.mi{flex:0 0 100%;scroll-snap-align:start;border-radius:12px;overflow:hidden;background:#000}
+.mi img{display:block;width:100%;max-height:42dvh;object-fit:contain}
+.mi iframe{display:block;width:100%;height:38dvh;border:0}
+.tx{font-size:1rem;line-height:1.7;white-space:pre-line;word-break:break-word}
+.tx a,.txt a{color:var(--gold)}
+.tx.big{font:400 clamp(1.2rem,4.6vw,1.8rem)/1.5 Georgia,serif;text-align:center}
+.sf{display:flex;align-items:center;justify-content:space-between;max-width:720px;width:100%;margin:0 auto;padding-top:10px;border-top:1px solid var(--bd);font-size:.78rem;color:var(--tm)}
+.sf b{color:var(--t2)}
+.ac button,.acts button{background:none;border:0;color:var(--gold);font-size:.74rem;font-weight:600;padding:5px 9px;border-radius:6px}
+.ac .d,.acts .d{color:#f87171}
+.emp{margin:auto;text-align:center;padding:40px 24px;color:var(--tm);font-size:.9rem}
+.emp h3{font:700 1.3rem Georgia,serif;color:var(--tx);margin-bottom:6px}
+/* community */
+#chatFeed{flex:1;overflow-y:auto;padding:12px 14px 16px;display:flex;flex-direction:column;gap:12px;max-width:760px;width:100%;margin:auto}
+.thread{background:rgba(20,32,55,.65);border:1px solid var(--bd);border-radius:18px;padding:12px 12px 6px;flex-shrink:0}
+.msg{display:flex;gap:10px;align-items:flex-start}
+.msg.own .bub{background:var(--own);border-radius:14px;padding:9px 12px}
+.msg .av{width:36px;height:36px;border-width:1.5px;font-size:.85rem}
+.body{flex:1;min-width:0}
+.who{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:3px;font-size:.84rem;font-weight:700}
+.role{font-size:.64rem;padding:2px 8px;border-radius:999px;color:var(--blue);background:rgba(74,144,226,.18)}
+.role.a{color:var(--gold);background:var(--gd)}
+.when{margin-left:auto;font-size:.7rem;font-weight:500;color:var(--tm)}
+.txt{font-size:.95rem;line-height:1.55;word-break:break-word;white-space:pre-wrap}
+.quote{border-left:2.5px solid var(--blue);background:rgba(0,0,0,.2);padding:4px 10px;border-radius:0 8px 8px 0;margin-bottom:6px;font-size:.78rem;color:var(--t2)}
+.pic{display:block;max-width:100%;max-height:320px;border-radius:12px;margin:8px 0 4px;object-fit:cover}
+.vid iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-top:8px}
+.acts{display:flex;gap:2px;margin-top:4px}.acts button{color:var(--tm)}
+.replies{margin:8px 0 0 18px;padding-left:14px;border-left:2px solid var(--bd);display:flex;flex-direction:column;gap:10px}
+.more{align-self:flex-start;background:none;border:0;color:var(--blue);font-size:.78rem;font-weight:600}
+.pending{opacity:.55}
+.comp{flex-shrink:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0));border-top:1px solid var(--bd);background:rgba(6,10,18,.95)}
+.cin{max-width:760px;margin:auto;border:1px solid var(--bd);border-radius:20px;background:var(--cd);overflow:hidden}
+#rp,#fp{display:none;align-items:center;justify-content:space-between;gap:8px;padding:7px 14px;font-size:.8rem;color:var(--t2);border-bottom:1px solid var(--bd)}
+#fp img,#fp video{height:48px;border-radius:8px}
+.x{background:none;border:0;color:var(--tm);font-size:1rem;width:26px;height:26px}
+#cm{display:block;width:100%;min-height:48px;max-height:30vh;padding:12px 16px;background:none;border:0;outline:0;resize:none;color:var(--tx);font:inherit;line-height:1.5}
+.tools{display:flex;align-items:center;gap:8px;padding:0 10px 8px}
+.tools .att{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--bd);background:none;color:var(--t2);font-size:.8rem}
+#send{margin-left:auto;height:38px;padding:0 22px;border-radius:999px;border:0;background:var(--gold);color:#07090f;font-weight:700}
+#send:disabled{opacity:.5}
+.locked{opacity:.5;pointer-events:none}
+/* modal / toast */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:200;align-items:flex-end;justify-content:center}
+@media(min-width:600px){.ov{align-items:center}}
+.sheet{background:var(--cd);border:1px solid var(--bd);border-radius:20px 20px 0 0;width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;padding:24px 20px}
+@media(min-width:600px){.sheet{border-radius:20px}}
+.sheet h2{font:700 1.3rem Georgia,serif;margin-bottom:12px}
+.mt{width:100%;min-height:130px;background:rgba(255,255,255,.04);border:1px solid var(--bd);border-radius:12px;color:var(--tx);font:inherit;line-height:1.6;padding:12px;outline:0;resize:vertical}
+.row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;font-size:.85rem;color:var(--t2)}
+.am{padding:8px 14px;border-radius:10px;border:1px dashed var(--bd);background:none;color:var(--tm)}
+#sI{display:none;padding:8px;border-radius:8px;border:1px solid var(--ba);background:rgba(255,255,255,.05);color:var(--tx);color-scheme:dark}
+.go{margin-left:auto;padding:10px 24px;border-radius:999px;background:var(--gold);color:#07090f;border:0;font-weight:700}
+.go.c{background:none;color:var(--t2);border:1px solid var(--bd);margin-left:0}
+#toasts{position:fixed;top:calc(var(--h) + 60px);left:50%;transform:translateX(-50%);z-index:400;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--cd);padding:10px 18px;border-radius:999px;border:1px solid var(--bd);font-size:.82rem;white-space:nowrap}
+.toast.error{border-color:rgba(239,68,68,.4)}
+</style>
+</head>
+<body>
+<div id="toasts"></div>
+<header>
+  <div class="hin">
+    <a href="index.html">← Home</a>
+    <h1>Inbox<small>Riverside Connect</small></h1>
+    <button class="post" id="newBtn">＋ Post</button>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-t="ann">Announcements<span class="badge" id="annBadge">0</span></button>
+    <button class="tab" data-t="chat">Community<span class="badge" id="chatBadge">0</span></button>
+  </div>
+</header>
+
+<section class="panel on" id="p-ann"><main id="annFeed"></main></section>
+
+<section class="panel" id="p-chat">
+  <main id="chatFeed"></main>
+  <div class="comp" id="comp"><div class="cin">
+    <div id="rp"><span id="rpt"></span><button class="x" id="rpx">✕</button></div>
+    <div id="fp"><span id="fpv"></span><button class="x" id="fpx">✕</button></div>
+    <textarea id="cm" rows="1" placeholder="Share with the community…"></textarea>
+    <div class="tools">
+      <input type="file" id="cf" accept="image/*,video/*,audio/*" hidden />
+      <button class="att" id="cfb">📎 Photo / video</button>
+      <button id="send">Post</button>
+    </div>
+  </div></div>
+</section>
+
+<div class="ov" id="modal"><div class="sheet">
+  <h2>New Announcement</h2>
+  <textarea class="mt" id="aT" placeholder="Write your announcement here…"></textarea>
+  <div class="row"><button class="am" id="aM">🖼 Attach media</button><input type="file" id="aF" accept="image/*,video/*" multiple hidden /><span id="aN"></span></div>
+  <div class="row"><label><input type="checkbox" id="sT" /> Schedule for later</label><input type="datetime-local" id="sI" /></div>
+  <div class="row" style="margin-top:18px"><button class="go c" id="aX">Cancel</button><button class="go" id="aP">Post Announcement</button></div>
+</div></div>
+
+<script>
+const ANN_URL="https://script.google.com/macros/s/AKfycbxDrnPyHD8HwEOD4PeVcJBkxK6en22ZBWmPVkyxXozM6KUfz8Ci_L41VQVJUzV9mBGr/exec"; // announcements backend
+const CHAT_URL="https://script.google.com/macros/s/AKfycby3qdljC5TNQo2xOFth13eMUm4JvpSA9yewJJ6n3xgc6J26pV_jzAeia6TGRI6ylZIe/exec"; // community backend
+const $=id=>document.getElementById(id);
+const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const userName=ls("userName"); if(!userName) location.href="login.html";
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const linkify=s=>esc(s).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+const fid=u=>{const m=(u||"").match(/[-\w]{25,}/);return m?m[0]:""};
+const lh3=u=>fid(u)?`https://lh3.googleusercontent.com/d/${fid(u)}`:"";
+const hue=n=>[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
+const pad=n=>String(n).padStart(2,"0");
+const T=c=>+c.timestamp||Date.parse(c.timestamp)||0;
+const get=(u,q)=>fetch(`${u}?${q}`).then(r=>r.json());
+const post=(u,b)=>fetch(u,{method:"POST",body:JSON.stringify(b)}).then(r=>r.json());
+function toast(m,t="success"){const e=document.createElement("div");e.className="toast "+t;e.textContent=m;$("toasts").appendChild(e);setTimeout(()=>e.remove(),3200)}
+function when(ts){const d=new Date(+ts||ts),n=new Date(),y=new Date(Date.now()-864e5);
+  const day=d.toDateString()===n.toDateString()?"Today":d.toDateString()===y.toDateString()?"Yesterday":d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"});
+  return `${day} · ${d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}`}
+function ago(t){const m=Math.floor((Date.now()-t)/6e4);if(m<1)return"just now";if(m<60)return m+"m ago";const h=Math.floor(m/60);if(h<24)return h+"h ago";const d=Math.floor(h/24);return d<7?d+"d ago":new Date(t).toLocaleDateString([],{month:"short",day:"numeric"})}
+const avatar=(n,pic)=>`<span class="av" style="--hu:${hue(n)}">${esc((n||"?")[0].toUpperCase())}${lh3(pic)?`<img src="${lh3(pic)}" alt="" loading="lazy" onerror="this.remove()">`:""}</span>`;
+
+/* ───── tabs ───── */
+let tab="ann";
+function show(t){
+  tab=t;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  $("p-ann").classList.toggle("on",t==="ann");
+  $("p-chat").classList.toggle("on",t==="chat");
+  $("newBtn").style.display=t==="ann"&&annAdmin?"block":"none";
+  if(t==="ann"){markSeen()} else {$("chatBadge").style.display="none";chatSeen=chat.length;const f=$("chatFeed");f.scrollTop=0}
+  location.hash=t;
+}
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)show(b.dataset.t)};
+
+/* ───── ANNOUNCEMENTS ───── */
+let ann=[],annAdmin=false,files=[],annN=-1;
+async function checkAnnAdmin(){
+  try{const d=await get(ANN_URL,"operation=getUserStatus&name="+encodeURIComponent(userName));
+    if(d.status==="success"&&d.userStatus==="approved"&&d.isAdmin===true){annAdmin=true;if(tab==="ann")$("newBtn").style.display="block"}}catch(e){}
+}
+function slide(c,i,n){
+  const L=c.fileLink?c.fileLink.split(","):[],Ty=c.fileType?c.fileType.split(","):[],t=c.comment||"";
+  const m=L.length?`<div class="m">${L.map((l,k)=>{const v=(Ty[k]||"").includes("video")||/\.(mp4|mov|webm)$/i.test(l);
+    return `<div class="mi">${v?`<iframe src="${esc(l)}" allowfullscreen></iframe>`:`<img src="${lh3(l)}" alt="" loading="lazy">`}</div>`}).join("")}</div>`:"";
+  const own=c.name===userName&&annAdmin;
+  return `<section class="s"><div class="sh">${avatar(c.name,c.picLink)}<div class="sa"><b>${esc(c.name)}</b><small>${when(c.timestamp)}</small></div><span class="bd">Official</span><span class="no">${pad(i+1)}<em>/${pad(n)}</em></span></div>
+  <div class="sb"><div class="in">${m}<div class="tx${!L.length&&t.length<260?" big":""}">${linkify(t)}</div></div></div>
+  <div class="sf"><span>👁 <b>${c.v}</b> views</span>${own?`<span class="ac"><button data-a="aedit" data-i="${i}">✎ Edit</button><button class="d" data-a="adel" data-i="${i}">🗑 Delete</button></span>`:""}</div></section>`;
+}
+function renderAnn(){
+  const f=$("annFeed");
+  f.innerHTML=ann.length?ann.map((c,i)=>slide(c,i,ann.length)).join(""):'<section class="s"><div class="emp"><h3>Nothing here yet</h3>Official announcements will appear here.</div></section>';
+}
+async function loadAnn(silent=true){
+  try{
+    const [a,v]=await Promise.all([get(ANN_URL,"operation=getData"),get(ANN_URL,"operation=getAnnouncementViewCounts")]);
+    const vc=v.viewCounts||[];
+    const next=(a.announcements||[]).map((c,i)=>({...c,v:vc[i]||0})).sort((x,y)=>T(y)-T(x));
+    if(silent&&next.length===ann.length)return;
+    ann=next;renderAnn();
+    if(!silent)$("annFeed").scrollTop=0;
+    if(tab!=="ann"&&annN>=0&&next.length>annN)updBadge();
+    annN=next.length;
+  }catch(e){console.error("Announcements load error",e)}
+}
+async function markSeen(){
+  try{const d=await get(ANN_URL,"operation=getData");const n=d.announcements?.length||0;
+    await post(ANN_URL,{operation:"markAnnouncementsSeen",name:userName,seenUpTo:n});
+    lsSet("lastSeenAnnCount",n);$("annBadge").style.display="none"}catch(e){}
+}
+async function updBadge(){
+  try{const d=await get(CHAT_URL,"operation=getUnseenAnnCount&name="+encodeURIComponent(userName));
+    if(d.status!=="success")throw 0;const n=d.unseenCount||0,b=$("annBadge");
+    b.textContent=n>99?"99+":n;b.style.display=n>0&&tab!=="ann"?"inline-flex":"none"}catch(e){}
+}
+$("annFeed").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;const c=ann[+b.dataset.i];
+  if(b.dataset.a==="aedit"){
+    const v=prompt("Edit announcement:",c.comment);if(!v||!v.trim())return;
+    try{const r=await post(ANN_URL,{operation:"editAnnouncement",name:userName,timestamp:String(c.timestamp),newText:v.trim()});
+      r.status==="success"?(toast("Updated"),loadAnn(false)):toast(r.message||"Update failed","error")}catch(x){toast("Connection error","error")}
+  }else if(b.dataset.a==="adel"){
+    if(!confirm("Delete this announcement? This cannot be undone."))return;
+    try{const r=await post(ANN_URL,{operation:"deleteAnnouncement",name:userName,timestamp:String(c.timestamp)});
+      r.status==="success"?(toast("Announcement deleted"),loadAnn(false)):toast(r.message||"Delete failed","error")}catch(x){toast("Connection error","error")}
+  }
+});
+/* composer modal */
+$("newBtn").onclick=()=>{$("modal").style.display="flex";$("aT").focus()};
+function closeModal(){$("modal").style.display="none";$("aT").value="";files=[];$("aN").textContent="";$("sT").checked=false;$("sI").style.display="none";$("sI").value=""}
+$("aX").onclick=closeModal;
+$("modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+$("aM").onclick=()=>$("aF").click();
+$("aF").onchange=function(){
+  [...this.files].forEach(f=>{const r=new FileReader();r.onload=e=>{files.push({base64:e.target.result.split(",")[1],type:f.type,name:f.name});$("aN").textContent=files.length+" file"+(files.length>1?"s":"")+" attached"};r.readAsDataURL(f)});
+  this.value="";
+};
+$("sT").onchange=()=>{
+  if($("sT").checked){const n=new Date(Date.now()+3e5);$("sI").min=`${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}T${pad(n.getHours())}:${pad(n.getMinutes())}`;$("sI").style.display="block"}
+  else{$("sI").style.display="none";$("sI").value=""}
+};
+$("aT").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();postAnn()}});
+$("aP").onclick=postAnn;
+async function postAnn(){
+  const text=$("aT").value.trim();if(!text&&!files.length)return;
+  let sched=null;
+  if($("sT").checked){
+    if(!$("sI").value)return toast("Please pick a date and time","error");
+    const p=new Date($("sI").value);
+    if(isNaN(p)||p<=new Date())return toast("Scheduled time must be in the future","error");
+    sched=p.toISOString();
+  }
+  const b=$("aP");b.disabled=true;b.textContent=sched?"Scheduling…":"Posting…";
+  try{const d=await post(ANN_URL,{operation:"postAnnouncement",name:userName,comment:text,files,scheduledTime:sched});
+    if(d.status==="success"){closeModal();if(d.scheduled)toast("✓ Scheduled successfully");else{toast("Announcement posted");await loadAnn(false)}}
+    else toast(d.message||"Failed to post","error");
+  }catch(e){toast("Network error","error")}
+  finally{b.disabled=false;b.textContent="Post Announcement"}
+}
+
+/* ───── COMMUNITY ───── */
+let chat=[],members={},approved=false,replyTo=null,selFile=null,shown=25,chatSeen=0,chatSig="";
+const openT=new Set();
+function threads(list){
+  const roots=[],byTs={},byKey={};
+  [...list].sort((a,b)=>a.timestamp-b.timestamp).forEach(c=>{
+    let t=null;
+    if(c.replyTo)t=(c.replyTo.ts&&byTs[String(c.replyTo.ts)])||byKey[c.replyTo.name+"|"+c.replyTo.text]||null;
+    if(t){t.replies.push(c);t.last=Math.max(t.last,c.timestamp)}else{t={root:c,replies:[],last:c.timestamp};roots.push(t)}
+    byTs[String(c.timestamp)]=t;byKey[c.name+"|"+c.comment]=t;
+  });
+  roots.forEach(t=>t.replies.sort((a,b)=>b.timestamp-a.timestamp));
+  return roots.sort((a,b)=>b.last-a.last);
+}
+function media(c){
+  const l=c.fileLink;if(!l)return"";const t=c.fileType||"";
+  if(t.includes("video")||/\.(mp4|mov|webm|m4v)$/i.test(l))return `<div class="vid"><iframe src="${esc(l)}" allowfullscreen loading="lazy"></iframe></div>`;
+  if(t.includes("audio")||/\.(mp3|wav|ogg|aac|m4a)$/i.test(l))return `<iframe src="${esc(l)}" loading="lazy" style="width:100%;height:80px;border:0;margin-top:8px"></iframe>`;
+  const s=lh3(l);return s?`<img class="pic" src="${s}" alt="Shared photo" loading="lazy">`:"";
+}
+function msg(c,rootText){
+  const own=c.name===userName,adm=!!members[c.name]?.isAdmin;
+  const q=c.replyTo&&c.replyTo.text!==rootText?`<div class="quote"><b>@${esc(c.replyTo.name)}</b> ${esc((c.replyTo.text||"").slice(0,70))}</div>`:"";
+  return `<div class="msg ${own?"own":""}">${avatar(c.name,c.picLink||members[c.name]?.picLink)}<div class="body"><div class="bub"><div class="who"><span>${esc(c.name)}${own?" (you)":""}</span><span class="role ${adm?"a":""}">${adm?"Admin":"Member"}</span><span class="when">${ago(c.timestamp)}</span></div>${q}${media(c)}<div class="txt">${linkify(c.comment||"")}</div></div>
+  <div class="acts"><button data-a="reply" data-ts="${c.timestamp}">↩ Reply</button>${own?`<button data-a="cedit" data-ts="${c.timestamp}">Edit</button><button class="d" data-a="cdel" data-ts="${c.timestamp}">Delete</button>`:""}</div></div></div>`;
+}
+function thread(t){
+  const rs=t.replies,ts=String(t.root.timestamp),vis=openT.has(ts)||rs.length<=2?rs:rs.slice(0,2),rt=t.root.comment;
+  return `<article class="thread">${msg(t.root)}${rs.length?`<div class="replies">${vis.map(r=>msg(r,rt)).join("")}${rs.length>vis.length?`<button class="more" data-a="more" data-ts="${ts}">View ${rs.length-vis.length} older repl${rs.length-vis.length===1?"y":"ies"}</button>`:""}</div>`:""}</article>`;
+}
+function renderChat(keep){
+  const f=$("chatFeed"),y=f.scrollTop;
+  const th=threads(chat.filter(c=>!(c.comment||"").startsWith('{"type":"call"')));
+  f.innerHTML=th.length?th.slice(0,shown).map(thread).join("")+(th.length>shown?'<button class="more" style="align-self:center" data-a="older">Load older conversations</button>':""):'<div class="emp"><h3>Be the first to speak</h3>The pool is quiet. Share a thought, a prayer request or a photo.</div>';
+  f.scrollTop=keep?y:0;
+}
+async function loadChat(silent=true){
+  try{
+    const d=await get(CHAT_URL,"operation=getData");if(!d.comments)throw 0;
+    const fresh=[...d.comments].reverse(),sig=fresh.length+":"+JSON.stringify(fresh).length;
+    if(sig===chatSig)return;chatSig=sig;
+    const grew=fresh.length>chat.length&&chat.length>0;
+    chat=fresh;renderChat(silent&&$("chatFeed").scrollTop>200);
+    if(tab!=="chat"&&grew){const n=chat.length-chatSeen,b=$("chatBadge");if(n>0){b.textContent=n>99?"99+":n;b.style.display="inline-flex"}}
+    else if(tab==="chat")chatSeen=chat.length;
+  }catch(e){console.error("Community load error",e)}
+}
+$("chatFeed").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;const ts=b.dataset.ts,c=chat.find(x=>String(x.timestamp)===ts);
+  switch(b.dataset.a){
+    case"reply":if(c){replyTo={name:c.name,text:c.comment||"",ts:c.timestamp};$("rpt").textContent="↩ Replying to "+c.name+": "+(c.comment||"").slice(0,50);$("rp").style.display="flex";$("cm").focus()}break;
+    case"more":openT.add(ts);renderChat(true);break;
+    case"older":shown+=25;renderChat(true);break;
+    case"cedit":{const v=prompt("Edit message:",c.comment);if(v&&v.trim())chatOp({operation:"editComment",name:userName,timestamp:ts,newText:v.trim()},"Message updated");break}
+    case"cdel":if(confirm("Delete this message? This cannot be undone."))chatOp({operation:"deleteComment",name:userName,timestamp:ts},"Message deleted");break;
+  }
+});
+async function chatOp(body,ok){
+  try{const r=await post(CHAT_URL,body);r.status==="success"?(toast(ok),loadChat(false)):toast(r.message||"Something went wrong","error")}
+  catch(e){toast("No connection. Try again when you are online.","error")}
+}
+$("rpx").onclick=()=>{replyTo=null;$("rp").style.display="none"};
+$("cfb").onclick=()=>$("cf").click();
+$("fpx").onclick=clearFile;
+function clearFile(){selFile=null;$("cf").value="";$("fp").style.display="none";$("fpv").innerHTML=""}
+function prep(f){return new Promise(res=>{
+  if(!f.type.startsWith("image/")||f.type==="image/gif"){const r=new FileReader();r.onload=e=>res({url:e.target.result,type:f.type});r.readAsDataURL(f);return}
+  const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{const s=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res({url:c.toDataURL("image/jpeg",.82),type:"image/jpeg"})};
+  img.src=u})}
+$("cf").onchange=async function(){
+  const f=this.files[0];if(!f)return;
+  if(f.size>20*1024*1024){toast("File is too large. Choose one under 20 MB.","error");this.value="";return}
+  const {url,type}=await prep(f);
+  selFile={base64:url.split(",")[1],type,name:f.name.replace(/\.\w+$/,"")+(type==="image/jpeg"?".jpg":(f.name.match(/\.\w+$/)||[""])[0])};
+  $("fpv").innerHTML=type.startsWith("video")?`<video src="${url}" muted></video>`:type.startsWith("audio")?`<audio src="${url}" controls></audio>`:`<img src="${url}" alt="">`;
+  $("fp").style.display="flex";
+};
+async function sendChat(){
+  const text=$("cm").value.trim();if(!text&&!selFile)return;
+  if(!approved)return toast("Your account is awaiting approval","error");
+  const b=$("send");b.disabled=true;
+  try{const r=await post(CHAT_URL,{operation:"postComment",name:userName,comment:text,file:selFile,replyTo});
+    if(r.status==="success"){$("cm").value="";clearFile();$("rpx").onclick();toast("Posted");await loadChat(false);$("chatFeed").scrollTop=0}
+    else toast(r.message||"Could not post","error");
+  }catch(e){toast("No connection. Please try again.","error")}
+  b.disabled=false;
+}
+$("send").onclick=sendChat;
+$("cm").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!/Mobi|Android/i.test(navigator.userAgent)){e.preventDefault();sendChat()}});
+$("cm").addEventListener("input",function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,innerHeight*.3)+"px"});
+async function checkChatUser(){
+  try{
+    const [s,m]=await Promise.allSettled([get(CHAT_URL,"operation=getUserStatus&name="+encodeURIComponent(userName)),get(CHAT_URL,"operation=getMembers")]);
+    if(m.status==="fulfilled")(m.value.users||[]).forEach(u=>members[u.name]={isAdmin:u.isAdmin,picLink:u.picLink||""});
+    if(s.status==="fulfilled"&&s.value.status==="success"){approved=String(s.value.userStatus).toLowerCase()==="approved";lsSet("rc_last_approved",approved?"1":"0")}
+    else approved=ls("rc_last_approved")==="1";
+  }catch(e){approved=ls("rc_last_approved")==="1"}
+}
+
+/* ───── boot ───── */
+let timer;
+const poll=()=>{clearInterval(timer);timer=setInterval(()=>{loadAnn(true);if(approved)loadChat(true)},9000)};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInterval(timer);else{loadAnn(true);if(approved)loadChat(true);poll()}});
+(async()=>{
+  const start=location.hash==="#chat"?"chat":"ann";
+  await Promise.all([checkAnnAdmin(),checkChatUser()]);
+  show(start);
+  await loadAnn(false);
+  if(approved){await loadChat(false);chatSeen=chat.length}
+  else{$("comp").classList.add("locked");$("chatFeed").innerHTML='<div class="emp"><h3>Almost there, '+esc(userName.split(" ")[0])+'</h3>Your account is waiting for approval. Once an admin approves you, the community pool opens up here.</div>'}
+  if(tab==="ann")markSeen();else updBadge();
+  poll();
+})();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(e=>console.error("SW error",e));
+</script>
+</body>
+</html>
