@@ -2075,7 +2075,68 @@
         }
       }
 
-      
+      /* Floating Poster Studio */
+.poster-float {
+  position: fixed;
+  right: 22px;
+  bottom: 90px;
+  z-index: 99999;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 13px 18px;
+  border-radius: 16px;
+
+  background: var(--surface);
+  color: var(--gold);
+  border: 1px solid var(--wire);
+
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+
+  transition: all 0.25s ease;
+}
+
+.poster-float svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.poster-float:hover {
+  background: var(--lift);
+  color: var(--accent2);
+  border-color: var(--gold);
+  transform: translateY(-5px);
+  box-shadow: 0 12px 30px rgba(59, 130, 246, 0.25);
+}
+
+.poster-float:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 600px) {
+  .poster-float {
+    right: 14px;
+    bottom: 82px;
+    padding: 13px;
+    border-radius: 50px;
+  }
+
+  .poster-float span {
+    display: none;
+  }
+}
     </style>
   </head>
   <body>
@@ -4847,6 +4908,14 @@
       });
     </script>
 
-    
+<a href="create.html" class="poster-float" 
+   title="Create a poster" aria-label="Open Poster Studio">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="3"/>
+    <path d="M12 8v8M8 12h8"/>
+  </svg>
+  <span>Poster Studio</span>
+</a>
+
   </body>
 </html>

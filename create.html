@@ -1,0 +1,1646 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Poster Studio · Riverside Connect</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#0a0f1e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <style>
+      :root {
+        --ink: #e2e8f0;
+        --paper: #0a0f1e;
+        --surface: #0f172a;
+        --lift: #1a2540;
+        --wire: rgba(96, 165, 250, 0.18);
+        --steel: #64748b;
+        --lead: #94a3b8;
+        --accent: #3b82f6;
+        --accent2: #60a5fa;
+        --gold: #facc15;
+        --danger: #ef4444;
+        --green: #10b981;
+        --head: "Bebas Neue", Impact, sans-serif;
+        --body:
+          "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --bar: 54px;
+        --nav: 62px;
+        --top: env(safe-area-inset-top, 0px);
+        --bot: env(safe-area-inset-bottom, 0px);
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--body);
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent2);
+        outline-offset: 2px;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(
+            60vmax 60vmax at 0 0,
+            rgba(59, 130, 246, 0.16),
+            transparent 70%
+          ),
+          radial-gradient(
+            60vmax 60vmax at 100% 100%,
+            rgba(99, 102, 241, 0.16),
+            transparent 70%
+          );
+        pointer-events: none;
+      }
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: scale(0.88) translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes slideup {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      #topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: calc(var(--bar) + var(--top));
+        padding: var(--top) max(10px, env(safe-area-inset-right)) 0
+          max(10px, env(safe-area-inset-left));
+        background: rgba(10, 15, 30, 0.85);
+        border-bottom: 1px solid var(--wire);
+        z-index: 900;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .logo {
+        font-family: var(--head);
+        font-size: 1.3rem;
+        letter-spacing: 0.08em;
+        color: var(--accent2);
+        white-space: nowrap;
+      }
+      .sp {
+        flex: 1;
+      }
+      .ib {
+        position: relative;
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        background: none;
+        border: 0;
+        border-radius: 10px;
+        color: var(--lead);
+        cursor: pointer;
+        transition: 0.2s;
+        flex-shrink: 0;
+        text-decoration: none;
+      }
+      .ib:hover {
+        color: var(--accent2);
+        background: var(--lift);
+      }
+      .ib:active {
+        transform: scale(0.88);
+      }
+      .ib svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .av img {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid rgba(96, 165, 250, 0.4);
+      }
+      #stage {
+        position: fixed;
+        top: calc(var(--bar) + var(--top));
+        left: 0;
+        right: 0;
+        bottom: calc(var(--nav) + var(--bot) + 12px);
+        overflow: auto;
+        padding: 16px 16px 320px;
+        z-index: 1;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x pan-y;
+      }
+      #sizer {
+        position: relative;
+        margin: 0 auto;
+      }
+      #poster {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 1350px;
+        transform-origin: 0 0;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+        --z: 0.4;
+      }
+      .el {
+        position: absolute;
+        touch-action: none;
+        cursor: move;
+        user-select: none;
+        -webkit-user-select: none;
+        transform-origin: 50% 50%;
+      }
+      .el.text {
+        white-space: pre-wrap;
+        overflow-wrap: normal;
+      }
+      .el img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+      }
+      .el.sel {
+        outline: calc(3px / var(--z)) solid var(--accent2);
+      }
+      .hd {
+        position: absolute;
+        width: calc(30px / var(--z));
+        height: calc(30px / var(--z));
+        border-radius: 50%;
+        background: var(--accent2);
+        border: calc(3px / var(--z)) solid #fff;
+        touch-action: none;
+      }
+      .hd::after {
+        content: "";
+        position: absolute;
+        inset: calc(-12px / var(--z));
+      }
+      .hd.rs {
+        right: calc(-15px / var(--z));
+        bottom: calc(-15px / var(--z));
+        cursor: nwse-resize;
+      }
+      .hd.rot {
+        left: 50%;
+        top: calc(-58px / var(--z));
+        margin-left: calc(-15px / var(--z));
+        cursor: grab;
+      }
+      #zoombar {
+        position: fixed;
+        top: calc(var(--bar) + var(--top) + 8px);
+        right: 10px;
+        z-index: 800;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        background: rgba(10, 15, 30, 0.9);
+        border: 1px solid var(--wire);
+        border-radius: 99px;
+      }
+      #zoombar button {
+        min-width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 99px;
+        background: none;
+        color: var(--lead);
+        font-weight: 700;
+        font-size: 0.82rem;
+        cursor: pointer;
+        padding: 0 8px;
+      }
+      #zoombar button:hover {
+        background: var(--lift);
+        color: var(--accent2);
+      }
+      #zl {
+        min-width: 44px;
+        text-align: center;
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      #dock {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 850;
+      }
+      #botnav {
+        display: flex;
+        gap: 4px;
+        padding: 6px max(8px, env(safe-area-inset-left)) calc(6px + var(--bot))
+          max(8px, env(safe-area-inset-right));
+        background: rgba(10, 15, 30, 0.97);
+        border-top: 1px solid var(--wire);
+      }
+      .nb {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        padding: 7px 2px 5px;
+        border: 0;
+        background: none;
+        border-radius: 14px;
+        color: var(--lead);
+        font-size: 0.66rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.25s;
+        overflow: hidden;
+      }
+      .nb svg {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .nb.on {
+        color: var(--accent2);
+        background: rgba(59, 130, 246, 0.14);
+      }
+      .nb.gen {
+        color: #fff;
+        background: var(--accent);
+      }
+      .nb.gen:hover {
+        background: #2563eb;
+      }
+      .nb:active {
+        transform: scale(0.94);
+      }
+      .nb span {
+        white-space: nowrap;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #tray {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 100%;
+        max-height: 52dvh;
+        overflow-y: auto;
+        padding: 14px max(14px, env(safe-area-inset-left)) 14px;
+        background: linear-gradient(
+          180deg,
+          rgba(20, 30, 54, 0.98),
+          rgba(10, 15, 30, 0.98)
+        );
+        border-top: 1px solid var(--wire);
+        border-radius: 22px 22px 0 0;
+        box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.5);
+        transform: translateY(30px);
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1),
+          opacity 0.25s,
+          visibility 0.25s;
+      }
+      #tray.show {
+        transform: none;
+        opacity: 1;
+        visibility: visible;
+      }
+      .panel {
+        display: none;
+        max-width: 640px;
+        margin: 0 auto;
+      }
+      .panel.on {
+        display: block;
+        animation: slideup 0.35s both;
+      }
+      .empty {
+        color: var(--steel);
+        font-size: 0.84rem;
+        text-align: center;
+        padding: 10px;
+      }
+      .lbl {
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--steel);
+        margin: 8px 2px 4px;
+      }
+      textarea {
+        width: 100%;
+        resize: none;
+        background: var(--surface);
+        border: 1px solid var(--wire);
+        border-radius: 14px;
+        padding: 10px 12px;
+        font-size: 0.92rem;
+      }
+      textarea:focus {
+        border-color: var(--accent2);
+        outline: 0;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-top: 10px;
+      }
+      .row label {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.74rem;
+        color: var(--lead);
+        font-weight: 700;
+      }
+      .row input[type="range"] {
+        flex: 1;
+        min-width: 0;
+        accent-color: var(--accent2);
+      }
+      .row input[type="color"] {
+        width: 38px;
+        height: 30px;
+        border: 1px solid var(--wire);
+        border-radius: 8px;
+        background: none;
+        padding: 0;
+      }
+      .seg {
+        display: flex;
+        gap: 4px;
+        margin-top: 10px;
+        padding: 4px;
+        background: var(--surface);
+        border: 1px solid var(--wire);
+        border-radius: 99px;
+      }
+      .seg button {
+        flex: 1;
+        padding: 7px 4px;
+        border: 0;
+        background: none;
+        border-radius: 99px;
+        font-weight: 700;
+        font-size: 0.76rem;
+        color: var(--lead);
+        cursor: pointer;
+      }
+      .seg button.on {
+        background: var(--accent);
+        color: #fff;
+      }
+      .acts {
+        display: flex;
+        gap: 6px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        background: rgba(96, 165, 250, 0.1);
+        color: var(--accent2);
+        border: 1px solid var(--wire);
+        border-radius: 99px;
+        padding: 8px 14px;
+        font-weight: 700;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+      .btn:hover {
+        background: var(--lift);
+      }
+      .btn.del {
+        color: #fca5a5;
+        border-color: rgba(239, 68, 68, 0.4);
+      }
+      .hs {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding: 2px 2px 8px;
+        scrollbar-width: none;
+      }
+      .hs::-webkit-scrollbar {
+        display: none;
+      }
+      .sw,
+      .vh {
+        flex: 0 0 96px;
+        border: 1px solid var(--wire);
+        border-radius: 14px;
+        background: var(--lift);
+        padding: 6px;
+        cursor: pointer;
+        text-align: center;
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: var(--lead);
+      }
+      .sw.on,
+      .vh.on {
+        border-color: var(--accent2);
+        color: var(--accent2);
+      }
+      .sw i {
+        display: block;
+        height: 64px;
+        border-radius: 9px;
+        margin-bottom: 6px;
+      }
+      .vh img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4/5;
+        object-fit: cover;
+        border-radius: 9px;
+        margin-bottom: 6px;
+      }
+      #toast-area {
+        position: fixed;
+        top: calc(var(--bar) + var(--top) + 54px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        pointer-events: none;
+        align-items: center;
+      }
+      .toast-msg {
+        padding: 9px 16px;
+        border-radius: 99px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #fff;
+        white-space: nowrap;
+        animation: pop 0.3s;
+        max-width: 92vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        background: rgba(59, 130, 246, 0.94);
+      }
+      .toast-msg.ok {
+        background: rgba(16, 185, 129, 0.94);
+      }
+      .toast-msg.err {
+        background: rgba(239, 68, 68, 0.94);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header id="topbar">
+      <a href="index.html" class="ib" aria-label="Back"
+        ><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg
+      ></a>
+      <div class="logo">POSTER STUDIO</div>
+      <div class="sp"></div>
+      <a href="profile.html" class="ib av" title="Profile"
+        ><img id="user-avatar" src="" alt="Profile"
+      /></a>
+    </header>
+
+    <div id="zoombar" aria-label="Zoom">
+      <button id="zo" aria-label="Zoom out">−</button><span id="zl">40%</span
+      ><button id="zi" aria-label="Zoom in">+</button
+      ><button id="zf">Fit</button>
+    </div>
+
+    <main id="stage">
+      <div id="sizer"><div id="poster"></div></div>
+    </main>
+
+    <div id="dock">
+      <div id="tray">
+        <section class="panel" id="p-edit"></section>
+        <section class="panel" id="p-theme">
+          <div class="hs" id="themes"></div>
+        </section>
+        <section class="panel" id="p-hist">
+          <div class="hs" id="hist"></div>
+        </section>
+      </div>
+      <nav id="botnav" aria-label="Poster tools">
+        <button class="nb" data-a="text" type="button">
+          <svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg
+          ><span>Text</span>
+        </button>
+        <button class="nb" data-a="img" type="button">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+            <circle cx="9" cy="10" r="1.8" />
+            <path d="m21 16-5-5-9 9" /></svg
+          ><span>Image</span>
+        </button>
+        <button class="nb" data-t="theme" type="button">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.5-2.2-.5-1.3.2-2.3 1.6-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"
+            />
+            <path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01" /></svg
+          ><span>Theme</span>
+        </button>
+        <button class="nb gen" data-a="gen" type="button">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"
+            /></svg
+          ><span id="gl">Generate</span>
+        </button>
+        <button class="nb" data-t="hist" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2" /></svg
+          ><span>Versions</span>
+        </button>
+        <button class="nb" data-a="dl" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg
+          ><span>Download</span>
+        </button>
+      </nav>
+    </div>
+    <input type="file" id="file" accept="image/*" multiple hidden />
+    <div id="toast-area"></div>
+
+    <script>
+      "use strict";
+      const userName = localStorage.getItem("userName") || "";
+      if (!userName) location.href = "login.html";
+      const $ = (s) => document.querySelector(s),
+        $$ = (s) => [...document.querySelectorAll(s)];
+      function fb(n) {
+        const c = ((n || "R").trim()[0] || "R").toUpperCase();
+        return (
+          "data:image/svg+xml," +
+          encodeURIComponent(
+            `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 88'><rect width='88' height='88' fill='#1e293b'/><text x='44' y='58' font-size='40' text-anchor='middle' fill='#60a5fa' font-family='sans-serif'>${c}</text></svg>`,
+          )
+        );
+      }
+      const lh3 = (u, w) => {
+        if (!u) return "";
+        const m = u.match(/[-\w]{25,}/);
+        return m
+          ? `https://lh3.googleusercontent.com/d/${m[0]}${w ? "=w" + w : ""}`
+          : u;
+      };
+      function toast(m, t = "inf", d = 2600) {
+        const e = document.createElement("div");
+        e.className = "toast-msg " + t;
+        e.textContent = m;
+        $("#toast-area").appendChild(e);
+        setTimeout(() => e.remove(), d);
+      }
+      (() => {
+        const av = $("#user-avatar"),
+          pic = localStorage.getItem("userPicLink");
+        av.alt = userName;
+        av.onerror = () => {
+          av.onerror = null;
+          av.src = fb("RC");
+        };
+        av.src = pic ? lh3(pic) : fb(userName);
+      })();
+
+      /* ───────── model ───────── */
+      const W = 1080,
+        H = 1350,
+        M = 80;
+      const THEMES = [
+        {
+          n: "Riverside",
+          a: "#0a0f1e",
+          b: "#1e2f5c",
+          ink: "#e2e8f0",
+          ac: "#60a5fa",
+          ang: 160,
+        },
+        {
+          n: "Golden hour",
+          a: "#1c1204",
+          b: "#4a3208",
+          ink: "#fef9c3",
+          ac: "#facc15",
+          ang: 150,
+        },
+        {
+          n: "Sunrise",
+          a: "#f43f5e",
+          b: "#f59e0b",
+          ink: "#ffffff",
+          ac: "#1e1b4b",
+          ang: 135,
+        },
+        {
+          n: "Forest",
+          a: "#042f1c",
+          b: "#166534",
+          ink: "#ecfdf5",
+          ac: "#34d399",
+          ang: 165,
+        },
+        {
+          n: "Royal",
+          a: "#2e1065",
+          b: "#6d28d9",
+          ink: "#ffffff",
+          ac: "#facc15",
+          ang: 145,
+        },
+        {
+          n: "Paper",
+          a: "#f8fafc",
+          b: "#dbe4f0",
+          ink: "#0f172a",
+          ac: "#2563eb",
+          ang: 170,
+        },
+      ];
+      let _i = 0;
+      const id = () => "e" + Date.now().toString(36) + _i++;
+      const IM = {}; /* image store: key → {img, url} */
+      let S = { theme: 0, els: [] },
+        sel = null,
+        z = 0.4,
+        variant = -1,
+        VERS = [];
+      const TH = () => THEMES[S.theme],
+        cur = () => S.els.find((e) => e.id === sel);
+      const col = (e) =>
+        e.custom && e.color
+          ? e.color
+          : e.role === "accent"
+            ? TH().ac
+            : TH().ink;
+      const P = $("#poster"),
+        stage = $("#stage"),
+        sizer = $("#sizer");
+
+      /* text measuring (shared by layout engine and PNG export) */
+      const MC = document.createElement("canvas").getContext("2d");
+      function wrap(x, text, w) {
+        const out = [];
+        String(text || "")
+          .split("\n")
+          .forEach((p) => {
+            let line = "";
+            p.split(" ").forEach((wd) => {
+              const t = line ? line + " " + wd : wd;
+              if (line && x.measureText(t).width > w) {
+                out.push(line);
+                line = wd;
+              } else line = t;
+            });
+            out.push(line);
+          });
+        return out;
+      }
+      const fontStr = (e, s) =>
+        `${e.weight || 400} ${s}px "${e.font || "DM Sans"}"`;
+      function wrapM(text, font, weight, size, w) {
+        MC.font = `${weight} ${size}px "${font}"`;
+        return wrap(MC, text, w);
+      }
+      function elH(e) {
+        if (e.type !== "text") return e.h;
+        MC.font = fontStr(e, e.size);
+        return wrap(MC, e.text, e.w).length * e.size * (e.lh || 1.2);
+      }
+
+      /* ───────── poster rendering (DOM) ───────── */
+      function place(e, n) {
+        const s = n.style;
+        s.left = e.x + "px";
+        s.top = e.y + "px";
+        s.width = e.w + "px";
+        s.transform = `rotate(${e.rot || 0}deg)`;
+        s.opacity = e.opacity ?? 1;
+        if (e.type === "img") {
+          s.height = e.h + "px";
+          s.borderRadius = (e.r || 0) + "px";
+          s.overflow = "hidden";
+          const i = n.querySelector("img");
+          if (i) i.style.objectFit = e.fit || "cover";
+        } else if (e.type === "rect") {
+          s.height = e.h + "px";
+          s.borderRadius = (e.radius || 0) + "px";
+          s.background = col(e);
+        } else {
+          s.fontFamily = `"${e.font || "DM Sans"}",Impact,sans-serif`;
+          s.fontWeight = e.weight || 400;
+          s.fontSize = e.size + "px";
+          s.lineHeight = e.lh || 1.2;
+          s.textAlign = e.align || "left";
+          s.color = col(e);
+        }
+      }
+      function renderPoster() {
+        const th = TH();
+        P.style.background = `linear-gradient(${th.ang}deg,${th.a},${th.b})`;
+        P.innerHTML = "";
+        S.els.forEach((e) => {
+          const n = document.createElement("div");
+          n.className = "el " + e.type;
+          n.dataset.id = e.id;
+          if (e.type === "img") {
+            const i = new Image();
+            i.src = IM[e.k]?.url || "";
+            i.draggable = false;
+            n.appendChild(i);
+          }
+          if (e.type === "text") n.textContent = e.text;
+          if (e.id === sel)
+            (n.insertAdjacentHTML(
+              "beforeend",
+              '<i class="hd rot"></i><i class="hd rs"></i>',
+            ),
+              n.classList.add("sel"));
+          place(e, n);
+          P.appendChild(n);
+        });
+      }
+
+      /* ───────── zoom ───────── */
+      function applyZ() {
+        sizer.style.width = W * z + "px";
+        sizer.style.height = H * z + "px";
+        P.style.transform = `scale(${z})`;
+        P.style.setProperty("--z", z);
+        $("#zl").textContent = Math.round(z * 100) + "%";
+      }
+      function setZ(nz, cx, cy) {
+        nz = Math.min(3, Math.max(0.15, nz));
+        const r = stage.getBoundingClientRect();
+        cx = cx ?? r.left + r.width / 2;
+        cy = cy ?? r.top + r.height / 2;
+        const fx = (stage.scrollLeft + cx - r.left - sizer.offsetLeft) / z,
+          fy = (stage.scrollTop + cy - r.top - sizer.offsetTop) / z;
+        z = nz;
+        applyZ();
+        stage.scrollLeft = fx * z + sizer.offsetLeft - (cx - r.left);
+        stage.scrollTop = fy * z + sizer.offsetTop - (cy - r.top);
+      }
+      function fit() {
+        z = Math.min(
+          (stage.clientWidth - 32) / W,
+          (stage.clientHeight - 32) / H,
+        );
+        applyZ();
+        stage.scrollLeft = 0;
+        stage.scrollTop = 0;
+      }
+      $("#zi").onclick = () => setZ(z * 1.25);
+      $("#zo").onclick = () => setZ(z / 1.25);
+      $("#zf").onclick = fit;
+      stage.addEventListener(
+        "wheel",
+        (e) => {
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            setZ(z * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY);
+          }
+        },
+        { passive: false },
+      );
+      (() => {
+        let d0 = 0,
+          z0 = 1;
+        const dist = (t) =>
+          Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+        stage.addEventListener(
+          "touchstart",
+          (e) => {
+            if (e.touches.length === 2) {
+              d0 = dist(e.touches);
+              z0 = z;
+            }
+          },
+          { passive: true },
+        );
+        stage.addEventListener(
+          "touchmove",
+          (e) => {
+            if (e.touches.length === 2 && d0) {
+              e.preventDefault();
+              setZ(
+                (z0 * dist(e.touches)) / d0,
+                (e.touches[0].clientX + e.touches[1].clientX) / 2,
+                (e.touches[0].clientY + e.touches[1].clientY) / 2,
+              );
+            }
+          },
+          { passive: false },
+        );
+        stage.addEventListener(
+          "touchend",
+          () => {
+            d0 = 0;
+          },
+          { passive: true },
+        );
+      })();
+      addEventListener("resize", () => {
+        if (z < 0.15) fit();
+      });
+
+      /* ───────── drag / resize / rotate ───────── */
+      stage.addEventListener("pointerdown", (ev) => {
+        const n = ev.target.closest(".el");
+        if (!n) {
+          if (sel) {
+            sel = null;
+            renderPoster();
+            renderEdit();
+          }
+          setTray(null);
+          return;
+        }
+        const e = S.els.find((x) => x.id === n.dataset.id);
+        if (!e) return;
+        const mode = ev.target.classList.contains("rot")
+          ? "rot"
+          : ev.target.classList.contains("rs")
+            ? "rs"
+            : "mv";
+        if (sel !== e.id) {
+          sel = e.id;
+          renderPoster();
+          renderEdit();
+        }
+        setTray("edit", true);
+        const node = P.querySelector(`[data-id="${e.id}"]`),
+          sx = ev.clientX,
+          sy = ev.clientY,
+          o = { ...e },
+          r = node.getBoundingClientRect(),
+          cx = r.left + r.width / 2,
+          cy = r.top + r.height / 2;
+        const mv = (m) => {
+          const dx = (m.clientX - sx) / z,
+            dy = (m.clientY - sy) / z;
+          if (mode === "mv") {
+            e.x = o.x + dx;
+            e.y = o.y + dy;
+          } else if (mode === "rot") {
+            let a = Math.round(
+              (Math.atan2(m.clientY - cy, m.clientX - cx) * 180) / Math.PI + 90,
+            );
+            a = ((((a + 180) % 360) + 360) % 360) - 180;
+            [-180, -90, 0, 90, 180].forEach((s) => {
+              if (Math.abs(a - s) < 4) a = s;
+            });
+            e.rot = a;
+          } else {
+            const a = ((o.rot || 0) * Math.PI) / 180,
+              l = dx * Math.cos(a) + dy * Math.sin(a),
+              k = dy * Math.cos(a) - dx * Math.sin(a),
+              nw = Math.max(40, o.w + l);
+            if (e.type === "text") {
+              e.w = nw;
+              e.size = Math.max(12, (o.size * nw) / o.w);
+            } else if (e.type === "img") {
+              e.w = nw;
+              e.h = (o.h * nw) / o.w;
+            } else {
+              e.w = nw;
+              e.h = Math.max(10, o.h + k);
+            }
+          }
+          place(e, node);
+        };
+        const up = () => {
+          removeEventListener("pointermove", mv);
+          removeEventListener("pointerup", up);
+          removeEventListener("pointercancel", up);
+          renderEdit();
+        };
+        addEventListener("pointermove", mv);
+        addEventListener("pointerup", up);
+        addEventListener("pointercancel", up);
+      });
+      addEventListener("keydown", (ev) => {
+        if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+        if ((ev.key === "Delete" || ev.key === "Backspace") && sel) {
+          S.els = S.els.filter((e) => e.id !== sel);
+          sel = null;
+          renderPoster();
+          renderEdit();
+        }
+      });
+
+      /* ───────── tray + panels ───────── */
+      const tray = $("#tray");
+      function setTray(n, force) {
+        const open =
+          !!n &&
+          (force || !(tray.classList.contains("show") && tray.dataset.p === n));
+        tray.dataset.p = open ? n : "";
+        tray.classList.toggle("show", open);
+        $$(".panel").forEach((p) =>
+          p.classList.toggle("on", open && p.id === "p-" + n),
+        );
+        $$(".nb[data-t]").forEach((b) =>
+          b.classList.toggle("on", open && b.dataset.t === n),
+        );
+      }
+      $$(".nb[data-t]").forEach(
+        (b) => (b.onclick = () => setTray(b.dataset.t)),
+      );
+
+      function renderEdit() {
+        const e = cur(),
+          el = $("#p-edit");
+        if (!e) {
+          el.innerHTML =
+            '<div class="empty">Tap anything on the poster to edit it. Use “Text” or “Image” below to add more.</div>';
+          return;
+        }
+        const seg = (id, opts, v) =>
+          `<div class="seg" id="${id}">${opts.map(([k, t]) => `<button type="button" data-k="${k}" class="${v === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
+        let h = "";
+        if (e.type === "text")
+          h += `<textarea id="f-text" rows="2" aria-label="Text"></textarea>
+   <div class="row"><label>Size<input type="range" id="f-size" min="20" max="420" value="${Math.round(e.size)}"></label><label>Color<input type="color" id="f-col" value="${col(e)}"></label></div>
+   ${seg(
+     "f-align",
+     [
+       ["left", "Left"],
+       ["center", "Center"],
+       ["right", "Right"],
+     ],
+     e.align,
+   )}
+   ${seg(
+     "f-font",
+     [
+       ["d", "Display"],
+       ["c", "Clean"],
+       ["b", "Bold"],
+     ],
+     e.font === "Bebas Neue" ? "d" : e.weight >= 700 ? "b" : "c",
+   )}`;
+        else if (e.type === "img")
+          h += `${seg(
+            "f-fit",
+            [
+              ["cover", "Fill frame"],
+              ["contain", "Fit inside"],
+            ],
+            e.fit || "cover",
+          )}
+   <div class="row"><label>Corners<input type="range" id="f-rad" min="0" max="300" value="${e.r || 0}"></label></div>
+   <div class="row"><label>Opacity<input type="range" id="f-op" min="10" max="100" value="${Math.round((e.opacity ?? 1) * 100)}"></label></div>`;
+        else
+          h += `<div class="row"><label>Color<input type="color" id="f-col" value="${col(e)}"></label><label>Opacity<input type="range" id="f-op" min="5" max="100" value="${Math.round((e.opacity ?? 1) * 100)}"></label></div>`;
+        h += `<div class="acts"><button class="btn" data-a="front">Bring forward</button><button class="btn" data-a="back">Send back</button><button class="btn" data-a="dup">Duplicate</button><button class="btn del" data-a="del">Delete</button></div>`;
+        el.innerHTML = h;
+        if (e.type === "text") $("#f-text").value = e.text;
+      }
+      $("#p-edit").addEventListener("input", (ev) => {
+        const e = cur(),
+          t = ev.target;
+        if (!e) return;
+        if (t.id === "f-text") e.text = t.value;
+        else if (t.id === "f-size") e.size = +t.value;
+        else if (t.id === "f-col") {
+          e.color = t.value;
+          e.custom = true;
+        } else if (t.id === "f-rad") e.r = +t.value;
+        else if (t.id === "f-op") e.opacity = +t.value / 100;
+        renderPoster();
+      });
+      $("#p-edit").addEventListener("click", (ev) => {
+        const e = cur();
+        if (!e) return;
+        const b = ev.target.closest("button");
+        if (!b) return;
+        const seg = b.closest(".seg"),
+          i = S.els.indexOf(e);
+        if (seg) {
+          const k = b.dataset.k;
+          if (seg.id === "f-align") e.align = k;
+          else if (seg.id === "f-fit") e.fit = k;
+          else if (seg.id === "f-font") {
+            e.font = k === "d" ? "Bebas Neue" : "DM Sans";
+            e.weight = k === "b" ? 700 : 400;
+          }
+          renderPoster();
+          renderEdit();
+          return;
+        }
+        const a = b.dataset.a;
+        if (a === "front" && i < S.els.length - 1)
+          [S.els[i], S.els[i + 1]] = [S.els[i + 1], S.els[i]];
+        else if (a === "back" && i > 0)
+          [S.els[i], S.els[i - 1]] = [S.els[i - 1], S.els[i]];
+        else if (a === "dup") {
+          const c = { ...e, id: id(), x: e.x + 40, y: e.y + 40 };
+          S.els.push(c);
+          sel = c.id;
+        } else if (a === "del") {
+          S.els.splice(i, 1);
+          sel = null;
+          setTray(null);
+        }
+        renderPoster();
+        renderEdit();
+      });
+
+      function renderThemes() {
+        $("#themes").innerHTML = THEMES.map(
+          (t, i) =>
+            `<button class="sw ${i === S.theme ? "on" : ""}" data-i="${i}" type="button"><i style="background:linear-gradient(${t.ang}deg,${t.a},${t.b});box-shadow:inset 0 -14px 0 -6px ${t.ac}"></i>${t.n}</button>`,
+        ).join("");
+      }
+      $("#themes").addEventListener("click", (ev) => {
+        const b = ev.target.closest(".sw");
+        if (!b) return;
+        S.theme = +b.dataset.i;
+        renderPoster();
+        renderThemes();
+        renderEdit();
+      });
+
+      function renderHist() {
+        $("#hist").innerHTML = VERS.length
+          ? VERS.map(
+              (v, i) =>
+                `<button class="vh" data-i="${i}" type="button"><img src="${v.th}" alt="">${v.label}</button>`,
+            ).join("")
+          : '<div class="empty">Generate a poster and every earlier version is saved here. Tap one to bring it back.</div>';
+      }
+      $("#hist").addEventListener("click", (ev) => {
+        const b = ev.target.closest(".vh");
+        if (!b) return;
+        const v = VERS[+b.dataset.i];
+        snap("Before restore");
+        S.theme = v.s.theme;
+        S.els = JSON.parse(JSON.stringify(v.s.els));
+        sel = null;
+        renderAll();
+        toast("Restored “" + v.label + "”", "ok");
+      });
+      function snap(label) {
+        const c = render(0.2);
+        VERS.unshift({
+          label,
+          s: JSON.parse(JSON.stringify(S)),
+          th: c.toDataURL("image/jpeg", 0.7),
+        });
+        VERS = VERS.slice(0, 12);
+        renderHist();
+      }
+      function renderAll() {
+        renderPoster();
+        renderEdit();
+        renderThemes();
+        renderHist();
+      }
+
+      /* ───────── adding content ───────── */
+      function addText() {
+        const e = {
+          id: id(),
+          type: "text",
+          x: 140,
+          y: 520 + (S.els.length % 5) * 50,
+          w: 800,
+          rot: 0,
+          text: "Your text here",
+          size: 90,
+          font: "Bebas Neue",
+          weight: 400,
+          lh: 1.2,
+          align: "center",
+          role: "ink",
+        };
+        S.els.push(e);
+        sel = e.id;
+        renderPoster();
+        renderEdit();
+        setTray("edit", true);
+        const t = $("#f-text");
+        if (t && matchMedia("(pointer:fine)").matches) {
+          t.focus();
+          t.select();
+        }
+      }
+      function addImg(f) {
+        return new Promise((res) => {
+          const r = new FileReader();
+          r.onerror = () => {
+            toast("Could not read " + f.name, "err");
+            res();
+          };
+          r.onload = () => {
+            const im = new Image();
+            im.onerror = () => {
+              toast("Not a valid image", "err");
+              res();
+            };
+            im.onload = () => {
+              const s = Math.min(
+                  1,
+                  1600 / Math.max(im.naturalWidth, im.naturalHeight),
+                ),
+                c = document.createElement("canvas");
+              c.width = Math.round(im.naturalWidth * s);
+              c.height = Math.round(im.naturalHeight * s);
+              c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+              const url = c.toDataURL(
+                  f.type === "image/png" ? "image/png" : "image/jpeg",
+                  0.88,
+                ),
+                k = id(),
+                i2 = new Image();
+              i2.onload = () => {
+                IM[k] = { img: i2, url };
+                const w = Math.min(640, c.width * 1.5),
+                  h = (w * c.height) / c.width,
+                  n = S.els.length % 6;
+                const e = {
+                  id: id(),
+                  type: "img",
+                  k,
+                  x: (W - w) / 2 + n * 20,
+                  y: Math.max(40, (H - h) / 2 - 80 + n * 20),
+                  w,
+                  h,
+                  rot: 0,
+                  r: 0,
+                  fit: "cover",
+                };
+                S.els.push(e);
+                sel = e.id;
+                res();
+              };
+              i2.src = url;
+            };
+            im.src = r.result;
+          };
+          r.readAsDataURL(f);
+        });
+      }
+      $("#file").onchange = async () => {
+        for (const f of $("#file").files) await addImg(f);
+        $("#file").value = "";
+        renderPoster();
+        renderEdit();
+        setTray("edit", true);
+      };
+
+      /* ───────── generator ───────── */
+      function build(items, v) {
+        const imgs = items.filter((e) => e.type === "img"),
+          tx = items.filter((e) => e.type === "text"),
+          out = [];
+        const title = tx.length
+            ? tx.reduce((a, b) => (b.size > a.size ? b : a))
+            : null,
+          body = tx.filter((e) => e !== title);
+        const R = (o) =>
+          out.push({ type: "rect", rot: 0, role: "accent", id: id(), ...o });
+        const I = (e, x, y, w, h, r = 0) =>
+          out.push({ ...e, x, y, w, h, r, rot: 0, fit: "cover", opacity: 1 });
+        const bar = (x, y) => R({ x, y, w: 120, h: 10, radius: 5 });
+        const row = (l, y, h) => {
+          const g = 16,
+            w = (W - 2 * M - g * (l.length - 1)) / l.length;
+          l.forEach((e, i) => I(e, M + i * (w + g), y, w, h, 18));
+        };
+        function stack(x, y, w, h, al, anc, tmax, fc) {
+          const tl = (s) =>
+            wrapM(title.text, "Bebas Neue", 400, s, w).length * s * 1.1;
+          let ts = 0;
+          if (title) {
+            ts = tmax;
+            while (ts > 44 && tl(ts) > h * 0.5) ts -= 4;
+          }
+          const t0 = () => (title ? tl(ts) + 26 : 0),
+            bl = (s) =>
+              body.reduce(
+                (a, b) =>
+                  a + wrapM(b.text, "DM Sans", 400, s, w).length * s * 1.4 + 22,
+                0,
+              );
+          let bs = 40;
+          while (bs > 18 && t0() + bl(bs) > h) bs -= 2;
+          const tot = t0() + bl(bs);
+          let cy =
+            anc === "top"
+              ? y
+              : anc === "bottom"
+                ? y + h - tot
+                : y + (h - tot) / 2;
+          const top = cy;
+          if (title) {
+            out.push({
+              ...title,
+              x,
+              y: cy,
+              w,
+              size: ts,
+              font: "Bebas Neue",
+              weight: 400,
+              lh: 1.1,
+              align: al,
+              rot: 0,
+              role: "ink",
+              custom: !!fc,
+              color: fc,
+            });
+            cy += tl(ts) + 26;
+          }
+          body.forEach((b, i) => {
+            const n = wrapM(b.text, "DM Sans", 400, bs, w).length,
+              acc = i === 0 && !!title && b.text.length < 60;
+            out.push({
+              ...b,
+              x,
+              y: cy,
+              w,
+              size: bs,
+              font: "DM Sans",
+              weight: acc ? 700 : 400,
+              lh: 1.4,
+              align: al,
+              rot: 0,
+              role: acc ? "accent" : "ink",
+              custom: !acc && !!fc,
+              color: fc,
+            });
+            cy += n * bs * 1.4 + 22;
+          });
+          return top;
+        }
+        if (imgs.length) {
+          const L = v % 4;
+          if (L === 0) {
+            /* hero image on top, text below */
+            const hh = imgs.length > 1 ? 620 : 760;
+            I(imgs[0], 0, 0, W, hh);
+            let ty = hh + 40;
+            if (imgs.length > 1) {
+              row(imgs.slice(1, 4), hh + 24, 190);
+              ty = hh + 24 + 190 + 36;
+            }
+            bar(M, ty);
+            stack(M, ty + 34, W - 2 * M, H - M - ty - 34, "left", "top", 150);
+          } else if (L === 1) {
+            /* full-bleed photo with a dark veil */
+            I(imgs[0], 0, 0, W, H);
+            R({
+              x: 0,
+              y: 0,
+              w: W,
+              h: H,
+              color: "#000",
+              custom: true,
+              opacity: 0.55,
+            });
+            if (imgs.length > 1) row(imgs.slice(1, 4), M, 190);
+            const top = stack(
+              M,
+              300,
+              W - 2 * M,
+              H - 300 - M,
+              "left",
+              "bottom",
+              170,
+              "#ffffff",
+            );
+            bar(M, top - 34);
+          } else if (L === 2) {
+            /* photo column + text column */
+            const sw = 470,
+              c = imgs.slice(0, 3),
+              g = 14,
+              h = (H - g * (c.length - 1)) / c.length,
+              x = sw + 50;
+            c.forEach((e, i) => I(e, 0, i * (h + g), sw, h));
+            const top = stack(
+              x,
+              M,
+              W - x - M,
+              H - 2 * M,
+              "left",
+              "middle",
+              130,
+            );
+            bar(x, top - 34);
+          } else {
+            /* collage grid + centred text */
+            const c = imgs.slice(0, 4),
+              n = c.length,
+              w = W - 2 * M,
+              hh = n === 1 ? 760 : 700,
+              g = 16,
+              cw = (w - g) / 2,
+              rh = (hh - g) / 2;
+            if (n === 1) I(c[0], M, M, w, hh, 28);
+            else if (n === 2)
+              c.forEach((e, i) => I(e, M + i * (cw + g), M, cw, hh, 28));
+            else if (n === 3) {
+              I(c[0], M, M, cw, hh, 28);
+              I(c[1], M + cw + g, M, cw, rh, 28);
+              I(c[2], M + cw + g, M + rh + g, cw, rh, 28);
+            } else
+              c.forEach((e, i) =>
+                I(
+                  e,
+                  M + (i % 2) * (cw + g),
+                  M + (i >> 1) * (rh + g),
+                  cw,
+                  rh,
+                  28,
+                ),
+              );
+            const ty = M + hh + 50;
+            stack(M, ty, w, H - M - ty, "center", "top", 150);
+          }
+        } else {
+          const L = v % 3;
+          if (L === 0) {
+            R({
+              x: W - 460,
+              y: -160,
+              w: 640,
+              h: 640,
+              radius: 320,
+              opacity: 0.2,
+            });
+            const top = stack(
+              M,
+              M,
+              W - 2 * M,
+              H - 2 * M,
+              "left",
+              "bottom",
+              230,
+            );
+            bar(M, top - 36);
+          } else if (L === 1) {
+            bar(W / 2 - 60, M + 10);
+            stack(
+              M + 20,
+              M + 60,
+              W - 2 * M - 40,
+              H - 2 * M - 120,
+              "center",
+              "middle",
+              240,
+            );
+            bar(W / 2 - 60, H - M - 20);
+          } else {
+            R({ x: M, y: M, w: 14, h: H - 2 * M, radius: 7 });
+            stack(M + 64, M, W - 2 * M - 64, H - 2 * M, "left", "middle", 220);
+          }
+        }
+        return out;
+      }
+      async function generate() {
+        if (!S.els.some((e) => e.type === "text" || e.type === "img"))
+          return toast("Add some text or images first", "err");
+        await Promise.all(
+          [
+            '400 40px "Bebas Neue"',
+            '400 40px "DM Sans"',
+            '700 40px "DM Sans"',
+          ].map((f) => document.fonts.load(f)),
+        );
+        const items = S.els.filter((e) => e.type !== "rect"),
+          ni = items.filter((e) => e.type === "img").length;
+        snap(variant < 0 ? "Your layout" : "Layout " + (variant + 1));
+        variant++;
+        S.els = build(items, variant);
+        sel = null;
+        setTray(null);
+        renderAll();
+        fit();
+        $("#gl").textContent = "Regenerate";
+        toast(
+          ni > 4
+            ? "Layout " + (variant + 1) + " · used the first 4 images"
+            : "Layout " + (variant + 1) + " ready · tap Regenerate for another",
+          "ok",
+          3200,
+        );
+      }
+
+      /* ───────── PNG export ───────── */
+      function rr(x, X, Y, w, h, r) {
+        x.beginPath();
+        r = Math.min(r, w / 2, h / 2);
+        if (r > 0 && x.roundRect) x.roundRect(X, Y, w, h, r);
+        else x.rect(X, Y, w, h);
+      }
+      function render(scale = 1) {
+        const c = document.createElement("canvas");
+        c.width = Math.round(W * scale);
+        c.height = Math.round(H * scale);
+        const x = c.getContext("2d");
+        x.scale(scale, scale);
+        const th = TH(),
+          a = (th.ang * Math.PI) / 180,
+          dx = Math.sin(a),
+          dy = -Math.cos(a),
+          len = Math.abs(W * dx) + Math.abs(H * dy);
+        const g = x.createLinearGradient(
+          W / 2 - (dx * len) / 2,
+          H / 2 - (dy * len) / 2,
+          W / 2 + (dx * len) / 2,
+          H / 2 + (dy * len) / 2,
+        );
+        g.addColorStop(0, th.a);
+        g.addColorStop(1, th.b);
+        x.fillStyle = g;
+        x.fillRect(0, 0, W, H);
+        S.els.forEach((e) => {
+          x.save();
+          x.globalAlpha = e.opacity ?? 1;
+          const hh = elH(e);
+          x.translate(e.x + e.w / 2, e.y + hh / 2);
+          x.rotate(((e.rot || 0) * Math.PI) / 180);
+          x.translate(-e.w / 2, -hh / 2);
+          if (e.type === "rect") {
+            x.fillStyle = col(e);
+            rr(x, 0, 0, e.w, e.h, e.radius || 0);
+            x.fill();
+          } else if (e.type === "img" && IM[e.k]) {
+            const im = IM[e.k].img,
+              iw = im.naturalWidth,
+              ih = im.naturalHeight;
+            rr(x, 0, 0, e.w, e.h, e.r || 0);
+            x.clip();
+            const s =
+              e.fit === "contain"
+                ? Math.min(e.w / iw, e.h / ih)
+                : Math.max(e.w / iw, e.h / ih);
+            x.drawImage(
+              im,
+              (e.w - iw * s) / 2,
+              (e.h - ih * s) / 2,
+              iw * s,
+              ih * s,
+            );
+          } else if (e.type === "text") {
+            x.fillStyle = col(e);
+            x.font = fontStr(e, e.size);
+            x.textBaseline = "middle";
+            x.textAlign = e.align || "left";
+            const lh = e.size * (e.lh || 1.2),
+              px =
+                e.align === "center" ? e.w / 2 : e.align === "right" ? e.w : 0;
+            wrap(x, e.text, e.w).forEach((l, i) =>
+              x.fillText(l, px, i * lh + lh / 2),
+            );
+          }
+          x.restore();
+        });
+        return c;
+      }
+      async function download() {
+        if (!S.els.length) return toast("Nothing to download yet", "err");
+        await Promise.all(
+          [
+            '400 40px "Bebas Neue"',
+            '400 40px "DM Sans"',
+            '700 40px "DM Sans"',
+          ].map((f) => document.fonts.load(f)),
+        );
+        render(1).toBlob((b) => {
+          if (!b) return toast("Could not create the image", "err");
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(b);
+          a.download = "poster-" + Date.now() + ".png";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          toast("Poster downloaded · 1080 × 1350", "ok");
+        }, "image/png");
+      }
+
+      /* ───────── nav actions ───────── */
+      $$(".nb[data-a]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            const a = b.dataset.a;
+            if (a === "text") addText();
+            else if (a === "img") $("#file").click();
+            else if (a === "gen") generate();
+            else if (a === "dl") download();
+          }),
+      );
+
+      /* ───────── start ───────── */
+      S.els = [
+        {
+          id: id(),
+          type: "text",
+          x: 90,
+          y: 470,
+          w: 900,
+          rot: 0,
+          text: "YOUR EVENT TITLE",
+          size: 170,
+          font: "Bebas Neue",
+          weight: 400,
+          lh: 1.1,
+          align: "center",
+          role: "ink",
+        },
+        {
+          id: id(),
+          type: "text",
+          x: 140,
+          y: 760,
+          w: 800,
+          rot: 0,
+          text: "Date · Time · Place\nTap this text to change it, or add images and press Generate.",
+          size: 38,
+          font: "DM Sans",
+          weight: 400,
+          lh: 1.4,
+          align: "center",
+          role: "accent",
+        },
+      ];
+      renderAll();
+      document.fonts.ready.then(renderPoster);
+      requestAnimationFrame(fit);
+    </script>
+  </body>
+</html>
