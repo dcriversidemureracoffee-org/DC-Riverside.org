@@ -2074,6 +2074,45 @@
           transition-duration: 0.01ms !important;
         }
       }
+
+      /* Floating inbox button */
+#inbox-fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(var(--nav) + var(--bot) + 18px);
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  color: #fff;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(59, 130, 246, 0.15);
+  z-index: 800; /* above the feed, below the dock tray, sheet and viewers */
+  transition: transform 0.2s, box-shadow 0.2s, bottom 0.3s;
+  animation: pop 0.45s both;
+}
+#inbox-fab svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#inbox-fab:hover {
+  transform: translateY(-2px);
+}
+#inbox-fab:active {
+  transform: scale(0.9);
+}
+/* sit above the "Add to Home Screen" bar when it is showing */
+body.has-install #inbox-fab {
+  bottom: calc(var(--nav) + var(--bot) + 76px);
+}
     </style>
   </head>
   <body>
@@ -2407,6 +2446,13 @@
       <button class="install-btn" id="install-btn">⬇ Add to Home Screen</button>
     </div>
     <div id="toast-area"></div>
+
+    <a href="inbox.html" id="inbox-fab" title="Inbox" aria-label="Open inbox">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+    <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+  </svg>
+</a>
 
     <script>
       "use strict";
@@ -4845,6 +4891,6 @@
       });
     </script>
 
-     <script src="inbox-fab.js"></script>
+    
   </body>
 </html>
