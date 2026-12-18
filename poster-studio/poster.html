@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Poster Studio · Riverside Connect</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#0a0f1e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <link rel="stylesheet" href="css/poster.css" />
+  </head>
+  <body>
+    <header id="topbar">
+      <a href="../index.html" class="ib" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg
+      ></a>
+      <div class="logo">POSTER STUDIO</div>
+      <div class="sp"></div>
+      <a href="../profile.html" class="ib av" title="Profile">
+        <img id="user-avatar" src="" alt="Profile"
+      /></a>
+    </header>
+
+    <div id="zoombar" aria-label="Zoom">
+      <button id="zo" aria-label="Zoom out">−</button><span id="zl">40%</span
+      ><button id="zi" aria-label="Zoom in">+</button
+      ><button id="zf">Fit</button>
+    </div>
+
+    <main id="stage">
+      <div id="sizer"><div id="poster"></div></div>
+    </main>
+
+    <div id="dock">
+      <div id="tray">
+        <section class="panel" id="p-edit"></section>
+        <section class="panel" id="p-theme">
+          <div class="hs" id="themes"></div>
+        </section>
+        <section class="panel" id="p-hist">
+          <div class="hs" id="hist"></div>
+        </section>
+      </div>
+      <nav id="botnav" aria-label="Poster tools">
+        <button class="nb" data-a="text" type="button">
+          <svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg
+          ><span>Text</span>
+        </button>
+        <button class="nb" data-a="img" type="button">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+            <circle cx="9" cy="10" r="1.8" />
+            <path d="m21 16-5-5-9 9" /></svg
+          ><span>Image</span>
+        </button>
+        <button class="nb" data-t="theme" type="button">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.5-2.2-.5-1.3.2-2.3 1.6-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"
+            />
+            <path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01" /></svg
+          ><span>Theme</span>
+        </button>
+        <button class="nb gen" data-a="gen" type="button">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"
+            /></svg
+          ><span id="gl">Generate</span>
+        </button>
+        <button class="nb" data-t="hist" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2" /></svg
+          ><span>Versions</span>
+        </button>
+        <button class="nb" data-a="dl" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg
+          ><span>Download</span>
+        </button>
+      </nav>
+    </div>
+    <input type="file" id="file" accept="image/*" multiple hidden />
+    <div id="toast-area"></div>
+
+    <!-- Load order matters: each file may use things defined in the ones above it -->
+    <script src="js/core.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/zoom.js"></script>
+    <script src="js/interact.js"></script>
+    <script src="js/panels.js"></script>
+    <script src="js/content.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
